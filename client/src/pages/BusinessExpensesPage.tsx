@@ -118,7 +118,7 @@ export const BusinessExpensesPage: React.FC = () => {
       />
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
         <StatCard
           label="Total Business Overhead"
           value={formatCurrency(totalOverhead)}

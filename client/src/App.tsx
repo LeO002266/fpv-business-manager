@@ -3,6 +3,9 @@ import { Sidebar, navigationItems } from './components/Sidebar.js';
 import { Header } from './components/Header.js';
 import { Modal } from './components/Modal.js';
 import { ProductTourModal } from './components/ProductTourModal.js';
+import { LoginPage } from './components/LoginPage.js';
+import { MobileBottomNav } from './components/MobileBottomNav.js';
+import { api } from './services/api.js';
 import {
   Users,
   Film,
@@ -93,18 +96,42 @@ export function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [authUser, setAuthUser] = useState<{ name: string; email: string; role: string } | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
+
+  useEffect(() => {
+    const token = localStorage.getItem('fpv_token');
+    if (!token) {
+      setAuthChecked(true);
+      return;
+    }
+    api.me()
+      .then((session) => setAuthUser(session.user))
+      .catch(() => localStorage.removeItem('fpv_token'))
+      .finally(() => setAuthChecked(true));
+  }, []);
 
   // Automatically show tour on first visit
   useEffect(() => {
+    if (import.meta.env.PROD && !authUser) return;
     try {
-      const hasSeenTour = localStorage.getItem('fpv_tour_completed');
+      const hasSeenTour = localStorage.getItem('fpv_tour_v2_completed');
       if (!hasSeenTour) {
         setTourOpen(true);
       }
     } catch {
       // ignore storage access errors
     }
-  }, []);
+  }, [authUser]);
+
+  if (!authChecked) {
+    return <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">Checking your session…</div>;
+  }
+
+  if ((import.meta.env.PROD || signedOut) && !authUser) {
+    return <LoginPage onLogin={(user) => { setAuthUser(user); setSignedOut(false); }} />;
+  }
 
   const getPageTitle = () => {
     const item = navigationItems.find(n => n.id === currentTab);
@@ -131,12 +158,19 @@ export function App() {
       <div className="flex-1 flex flex-col min-w-0">
         <Header
           title={getPageTitle()}
+          userName={authUser?.name || 'Owner'}
+          userRole={authUser?.role || 'Owner'}
+          onLogout={() => {
+            localStorage.removeItem('fpv_token');
+            setAuthUser(null);
+            setSignedOut(true);
+          }}
           onOpenSidebar={() => setSidebarOpen(true)}
           onQuickAdd={() => setQuickAddOpen(true)}
           onOpenTour={() => setTourOpen(true)}
         />
 
-        <main className="p-4 sm:p-6 lg:p-8 flex-1 max-w-7xl w-full mx-auto">
+        <main className="mobile-main-content px-3 py-4 pb-24 sm:p-6 lg:p-8 flex-1 max-w-7xl w-full mx-auto">
           <Suspense fallback={<PageFallback />}>
             {currentTab === 'dashboard' && <DashboardPage onNavigate={setCurrentTab} />}
             {currentTab === 'clients' && <ClientsPage />}
@@ -155,6 +189,13 @@ export function App() {
           </Suspense>
         </main>
       </div>
+
+      <MobileBottomNav
+        currentTab={currentTab}
+        onNavigate={setCurrentTab}
+        onQuickAdd={() => setQuickAddOpen(true)}
+        onOpenMenu={() => setSidebarOpen(true)}
+      />
 
       {/* Product Onboarding Tour & Calculation Guide Modal */}
       <ProductTourModal
@@ -178,7 +219,7 @@ export function App() {
                 <button
                   key={action.tab}
                   onClick={() => handleQuickSelect(action.tab)}
-                  className="bg-white hover:bg-slate-50 border border-slate-200/90 hover:border-indigo-300 flex items-center gap-2.5 p-3 rounded-xl text-left text-xs font-semibold text-slate-800 transition-all shadow-xs cursor-pointer"
+                  className="min-h-16 bg-white hover:bg-slate-50 border border-slate-200/90 hover:border-indigo-300 flex items-center gap-2.5 p-3 rounded-xl text-left text-xs font-semibold text-slate-800 transition-all shadow-xs cursor-pointer"
                 >
                   <span className={`p-2 rounded-lg border ${action.color}`}>
                     <action.icon className="w-4 h-4" />

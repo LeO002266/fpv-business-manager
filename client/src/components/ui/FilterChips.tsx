@@ -14,13 +14,13 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   className = '',
 }) => (
   <div
-    className={`inline-flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs border border-slate-200/80 ${className}`}
+    className={`flex max-w-full items-center gap-1 overflow-x-auto overscroll-x-contain bg-slate-100 p-1 rounded-xl text-xs border border-slate-200/80 custom-scrollbar sm:inline-flex ${className}`}
   >
     {options.map((f) => (
       <button
         key={f.id}
         onClick={() => onChange(f.id)}
-        className={`px-3 py-1.5 rounded-md font-medium transition-all cursor-pointer ${
+        className={`min-h-9 shrink-0 whitespace-nowrap px-3 py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
           value === f.id
             ? 'bg-white text-slate-900 font-semibold shadow-xs'
             : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'

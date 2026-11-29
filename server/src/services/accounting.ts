@@ -193,14 +193,18 @@ export class AccountingService {
     // Build date params
     let dateFilterInv = '';
     let dateFilterExp = '';
+    let dateFilterProjects = '';
     const paramsInvBase = [orgId];
     const paramsExpBase = [orgId];
+    const paramsProjectBase = [orgId];
 
     if (startDate && endDate) {
       dateFilterInv = isPg ? ` AND issue_date BETWEEN $2 AND $3` : ` AND issue_date BETWEEN ? AND ?`;
       dateFilterExp = isPg ? ` AND expense_date BETWEEN $2 AND $3` : ` AND expense_date BETWEEN ? AND ?`;
       paramsInvBase.push(startDate, endDate);
       paramsExpBase.push(startDate, endDate);
+      dateFilterProjects = isPg ? ` AND p.shoot_date BETWEEN $2 AND $3` : ` AND p.shoot_date BETWEEN ? AND ?`;
+      paramsProjectBase.push(startDate, endDate);
     }
 
     const ph = (n: number) => isPg ? `$${n}` : '?';
@@ -237,8 +241,8 @@ export class AccountingService {
         SELECT COALESCE(SUM(pm.agreed_rate), 0) as team_costs
         FROM project_members pm
         JOIN projects p ON pm.project_id = p.id
-        WHERE p.organization_id = ${ph(1)}
-      `, [orgId]),
+        WHERE p.organization_id = ${ph(1)} ${dateFilterProjects}
+      `, paramsProjectBase),
 
       db.queryOne<any>(`
         SELECT
@@ -261,7 +265,8 @@ export class AccountingService {
     const overheadExpenses = Number(exp?.overhead_expenses || 0);
     const billableExpenses = Number(exp?.billable_expenses || 0);
     const teamCosts = Number(team?.team_costs || 0);
-    const netProfit = totalRevenue - overheadExpenses - teamCosts;
+    const nonBillableExpenses = Math.max(0, totalExpenses - billableExpenses);
+    const netProfit = totalRevenue - nonBillableExpenses - teamCosts;
 
     // Monthly breakdown — last 6 months
     const monthlyStats = await db.query<any>(
@@ -275,6 +280,7 @@ export class AccountingService {
           exp_months AS (
             SELECT to_char(expense_date, 'YYYY-MM') as month, SUM(base_amount) as expenses
             FROM expenses WHERE organization_id = $2
+              AND COALESCE(billing_treatment, 'Business_Expense') != 'Client_Billable'
             GROUP BY to_char(expense_date, 'YYYY-MM')
           )
           SELECT
@@ -294,6 +300,7 @@ export class AccountingService {
           exp_months AS (
             SELECT strftime('%Y-%m', expense_date) as month, SUM(base_amount) as expenses
             FROM expenses WHERE organization_id = ?
+              AND COALESCE(billing_treatment, 'Business_Expense') != 'Client_Billable'
             GROUP BY strftime('%Y-%m', expense_date)
           )
           SELECT
@@ -306,6 +313,35 @@ export class AccountingService {
         `,
       [orgId, orgId]
     );
+
+    const monthlyTeamCosts = await db.query<any>(
+      isPg
+        ? `SELECT to_char(p.shoot_date, 'YYYY-MM') as month, SUM(pm.agreed_rate) as team_costs
+           FROM project_members pm
+           JOIN projects p ON pm.project_id = p.id
+           WHERE p.organization_id = $1
+           GROUP BY to_char(p.shoot_date, 'YYYY-MM') ORDER BY month DESC LIMIT 6`
+        : `SELECT strftime('%Y-%m', p.shoot_date) as month, SUM(pm.agreed_rate) as team_costs
+           FROM project_members pm
+           JOIN projects p ON pm.project_id = p.id
+           WHERE p.organization_id = ?
+           GROUP BY strftime('%Y-%m', p.shoot_date) ORDER BY month DESC LIMIT 6`,
+      [orgId]
+    );
+
+    const monthlyByKey = new Map<string, { month: string; revenue: number; expenses: number }>();
+    for (const row of monthlyStats) {
+      monthlyByKey.set(row.month, {
+        month: row.month,
+        revenue: Number(row.revenue) || 0,
+        expenses: Number(row.expenses) || 0,
+      });
+    }
+    for (const row of monthlyTeamCosts) {
+      const month = monthlyByKey.get(row.month) || { month: row.month, revenue: 0, expenses: 0 };
+      month.expenses += Number(row.team_costs) || 0;
+      monthlyByKey.set(row.month, month);
+    }
 
     const categoryBreakdown = await db.query<any>(
       `SELECT category, SUM(base_amount) as total, COUNT(*) as count
@@ -339,12 +375,16 @@ export class AccountingService {
         cashMargin: Math.round((totalReceived - totalExpenses) * 100) / 100,
       },
       counts,
-      monthlyStats: [...monthlyStats].reverse().map((m) => ({
-        month: m.month,
-        revenue: Math.round(Number(m.revenue) || 0),
-        expenses: Math.round(Number(m.expenses) || 0),
-        profit: Math.round((Number(m.revenue) || 0) - (Number(m.expenses) || 0)),
-      })),
+      monthlyStats: [...monthlyByKey.values()]
+        .sort((a, b) => b.month.localeCompare(a.month))
+        .slice(0, 6)
+        .reverse()
+        .map((m) => ({
+          month: m.month,
+          revenue: Math.round(Number(m.revenue) || 0),
+          expenses: Math.round(Number(m.expenses) || 0),
+          profit: Math.round((Number(m.revenue) || 0) - (Number(m.expenses) || 0)),
+        })),
       categoryBreakdown: categoryBreakdown.map((c) => ({
         category: c.category,
         total: Math.round(Number(c.total) || 0),

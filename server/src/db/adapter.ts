@@ -113,11 +113,16 @@ class PgAdapter implements DbAdapter {
 // ─── Factory ──────────────────────────────────────────────────────────────────
 
 let _adapter: DbAdapter | null = null;
+const IS_DEPLOYED = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
 
 export async function createAdapter(): Promise<DbAdapter> {
   if (_adapter) return _adapter;
 
   const dbUrl = process.env.DATABASE_URL;
+
+  if (!dbUrl && IS_DEPLOYED) {
+    throw new Error('DATABASE_URL must be configured for deployed environments. Local SQLite is disabled.');
+  }
 
   if (dbUrl) {
     // Production: PostgreSQL via pg pool
@@ -127,20 +132,28 @@ export async function createAdapter(): Promise<DbAdapter> {
       ssl: { rejectUnauthorized: false },
       max: 5,
       idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 10000,
+      connectionTimeoutMillis: IS_DEPLOYED ? 10000 : 2500,
     });
-    _adapter = new PgAdapter(pool);
-    console.log('[FPV] Connected to PostgreSQL (Supabase)');
-  } else {
-    // Local dev: SQLite
-    const { initDatabase } = await import('./schema.js');
-    const { seedDatabase } = await import('./seed.js');
-    const db = initDatabase();
-    seedDatabase(db);
-    _adapter = new SqliteAdapter(db);
-    console.log('[FPV] Using SQLite (local dev)');
+
+    try {
+      await pool.query('SELECT 1');
+      _adapter = new PgAdapter(pool);
+      console.log('[FPV] Connected to PostgreSQL (Supabase)');
+      return _adapter;
+    } catch (error) {
+      await pool.end().catch(() => undefined);
+      if (IS_DEPLOYED) throw error;
+      console.warn('[FPV] PostgreSQL is unavailable; falling back to local SQLite for development.');
+    }
   }
 
+  // Local dev: SQLite
+  const { initDatabase } = await import('./schema.js');
+  const { seedDatabase } = await import('./seed.js');
+  const db = initDatabase();
+  seedDatabase(db);
+  _adapter = new SqliteAdapter(db);
+  console.log('[FPV] Using SQLite (local dev)');
   return _adapter;
 }
 

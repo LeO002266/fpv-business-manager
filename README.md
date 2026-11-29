@@ -53,7 +53,7 @@ Create a `.env` file in the root folder (see `.env.example`):
 ```env
 PORT=5000
 NODE_ENV=development
-JWT_SECRET=fpv-jwt-secret-key-super-secure-2026
+JWT_SECRET=CHANGE_ME
 
 # Supabase PostgreSQL Configuration
 SUPABASE_URL=https://fugvtirkxegibrsdgkpg.supabase.co
@@ -63,6 +63,8 @@ SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
 # Optional direct PostgreSQL connection:
 # DATABASE_URL=postgresql://postgres:your_password@db.fugvtirkxegibrsdgkpg.supabase.co:5432/postgres
 ```
+
+For production, set `NODE_ENV=production` and use a unique random `JWT_SECRET` with at least 32 characters. The API refuses to start with a missing or short production secret, and protected API routes require a valid sign-in token. Create the first owner account with the one-time `POST /api/auth/setup` endpoint when the database is empty; after setup, sign in through the app.
 
 ### 3. Run in Development Mode
 Starts both the Express API backend and the Vite frontend concurrently with hot-reloading:

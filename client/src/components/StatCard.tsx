@@ -59,24 +59,24 @@ export const StatCard: React.FC<StatCardProps> = ({
   const current = colorStyles[color] || colorStyles.indigo;
 
   return (
-    <div className="bg-white border border-slate-200/90 rounded-xl p-5 shadow-xs hover:shadow-md transition-shadow">
+    <div className="min-w-0 bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs hover:shadow-md transition-shadow">
       <div className="flex items-start justify-between">
-        <div>
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{label}</span>
-          <div className={`text-2xl sm:text-3xl font-bold tracking-tight mt-1.5 tabular-nums ${current.text}`}>
+        <div className="min-w-0">
+          <span className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wide sm:tracking-wider leading-tight">{label}</span>
+          <div className={`text-lg sm:text-3xl font-bold tracking-tight mt-1.5 tabular-nums leading-tight break-words ${current.text}`}>
             {value}
           </div>
         </div>
         {Icon && (
-          <div className={`p-2.5 rounded-xl ${current.iconBg}`}>
-            <Icon className="w-5 h-5" />
+          <div className={`p-2 rounded-xl shrink-0 ${current.iconBg}`}>
+            <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
         )}
       </div>
 
       {(subtitle || badge) && (
-        <div className="mt-3.5 flex items-center justify-between text-xs text-slate-500 pt-3 border-t border-slate-100">
-          <span>{subtitle}</span>
+        <div className="mt-3 flex flex-wrap items-start sm:items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-500 pt-3 border-t border-slate-100">
+          <span className="min-w-0 flex-1 leading-snug">{subtitle}</span>
           {badge && (
             <span className={`px-2.5 py-0.5 rounded-full font-semibold text-[11px] border ${current.badge}`}>
               {badge}

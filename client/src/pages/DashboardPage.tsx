@@ -31,6 +31,7 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
   const [invoices, setInvoices] = useState<any[]>([]);
   const [projects, setProjects] = useState<any[]>([]);
   const [expenses, setExpenses] = useState<any[]>([]);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     loadDashboard();
@@ -39,19 +40,21 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
   const loadDashboard = async () => {
     try {
       setLoading(true);
+      setLoadError('');
       let start: string | undefined;
       let end: string | undefined;
       const today = new Date();
+      const todayKey = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
 
       if (timeFilter === 'today') {
-        start = today.toISOString().slice(0, 10);
+        start = todayKey;
         end = start;
       } else if (timeFilter === 'month') {
-        start = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10);
-        end = today.toISOString().slice(0, 10);
+        start = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
+        end = todayKey;
       } else if (timeFilter === 'year') {
-        start = new Date(today.getFullYear(), 0, 1).toISOString().slice(0, 10);
-        end = today.toISOString().slice(0, 10);
+        start = `${today.getFullYear()}-01-01`;
+        end = todayKey;
       }
 
       const [dashRes, invRes, projRes, expRes] = await Promise.all([
@@ -67,6 +70,7 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
       setExpenses(expRes || []);
     } catch (err) {
       console.error('Failed to load dashboard', err);
+      setLoadError('We couldn’t refresh your dashboard. Check your connection and try again.');
     } finally {
       setLoading(false);
     }
@@ -91,14 +95,26 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
   } = data || {};
 
   // Pending / unpaid invoices requiring follow-up
+  const todayKey = (() => {
+    const today = new Date();
+    return [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
+  })();
   const pendingInvoices = invoices
-    .filter((inv) => inv.status !== 'Paid' && inv.status !== 'Cancelled')
+    .filter((inv) => inv.status !== 'Paid' && inv.status !== 'Cancelled' && Number(inv.balance_due ?? inv.total_amount) > 0)
+    .sort((a, b) => {
+      const aDue = a.due_date || '9999-12-31';
+      const bDue = b.due_date || '9999-12-31';
+      const aOverdue = aDue < todayKey;
+      const bOverdue = bDue < todayKey;
+      if (aOverdue !== bOverdue) return aOverdue ? -1 : 1;
+      return aDue.localeCompare(bDue);
+    })
     .slice(0, 5);
 
   // Upcoming / active shoots
   const upcomingShoots = projects
     .filter((p) => p.status !== 'Completed' && p.status !== 'Cancelled')
-    .sort((a, b) => new Date(a.shoot_date).getTime() - new Date(b.shoot_date).getTime())
+    .sort((a, b) => (a.shoot_date || '9999-12-31').localeCompare(b.shoot_date || '9999-12-31'))
     .slice(0, 5);
 
   // Expense breakdown donut slices
@@ -118,8 +134,14 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
 
   return (
     <div className="space-y-6">
+      {loadError && (
+        <div role="alert" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          <span>{loadError}</span>
+          <Button onClick={loadDashboard} size="sm" variant="secondary">Try again</Button>
+        </div>
+      )}
       {/* Welcome & Quick Action Bar */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-5">
+      <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-5">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xs font-semibold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-100">
@@ -136,12 +158,13 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
         </div>
 
         {/* Primary Action Buttons */}
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-2.5">
           <Button
             onClick={() => onNavigate('projects')}
             icon={Plus}
             variant="primary"
             size="md"
+            className="col-span-2 sm:col-span-1"
           >
             New Shoot
           </Button>
@@ -174,7 +197,7 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
       />
 
       {/* 4 Big High-Impact Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard
           label="Total Money Collected"
           value={formatCurrency(financials.totalReceived || 0)}
@@ -194,7 +217,7 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
         <StatCard
           label="Net Business Profit"
           value={formatCurrency(financials.netProfit || 0)}
-          subtitle="Your real take-home earnings"
+          subtitle="Invoices less business costs and crew rates"
           color="indigo"
           icon={TrendingUp}
           badge="After All Costs"
@@ -259,7 +282,7 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
                   </div>
                   <div className="text-right shrink-0">
                     <div className="text-sm font-bold text-slate-900">
-                      {formatCurrency(inv.balance_due || inv.total_amount)}
+                      {formatCurrency(inv.balance_due ?? inv.total_amount)}
                     </div>
                     <button
                       onClick={() => onNavigate('payments')}
@@ -346,23 +369,29 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
       {/* Analytics: Monthly Trend & Expense Category Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Monthly Revenue vs Expense Line Chart */}
-        <div className="bg-white border border-slate-200/90 rounded-xl p-5 shadow-xs lg:col-span-2">
-          <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs lg:col-span-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
             <div>
-              <h2 className="text-base font-bold text-slate-900 tracking-tight">Revenue vs. Expense Trajectory</h2>
-              <p className="text-xs text-slate-500">Monthly billing vs cash expenses with profit curve</p>
+              <h2 className="text-base font-bold text-slate-900 tracking-tight">
+                {monthlyStats.length === 1 ? 'Monthly Revenue Snapshot' : 'Revenue vs. Expense Trajectory'}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {monthlyStats.length === 1 ? 'A quick view of invoices, business costs, and crew rates for your recorded month' : 'Monthly invoices compared with business costs and assigned crew rates'}
+              </p>
             </div>
             <FilterChips
               options={[
-                { id: 'all', label: 'All Time' },
-                { id: 'year', label: 'This Year' },
+                { id: 'today', label: 'Today' },
                 { id: 'month', label: 'This Month' },
+                { id: 'year', label: 'This Year' },
+                { id: 'all', label: 'All Time' },
               ]}
               value={timeFilter}
               onChange={setTimeFilter}
             />
           </div>
           <RevenueAreaChart data={monthlyStats} />
+          {loading && data && <p className="mt-2 text-xs text-slate-400" aria-live="polite">Updating figures…</p>}
         </div>
 
         {/* Expense Category Donut */}

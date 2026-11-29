@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   ArrowRight,
@@ -13,7 +13,8 @@ import {
   ShieldCheck,
   Cpu,
   TrendingUp,
-  DollarSign
+  DollarSign,
+  CreditCard
 } from 'lucide-react';
 import { Button } from './ui/Button.js';
 import { Badge } from './ui/Badge.js';
@@ -32,101 +33,108 @@ export const ProductTourModal: React.FC<ProductTourModalProps> = ({
   const [currentStep, setCurrentStep] = useState(0);
   const [activeView, setActiveView] = useState<'tour' | 'formulas'>('tour');
 
+  useEffect(() => {
+    if (isOpen) {
+      setCurrentStep(0);
+      setActiveView('tour');
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const tourSteps = [
     {
-      badge: 'Welcome to FPV Manager',
-      title: 'A Complete ERP for FPV Pilots & Aerial Productions',
-      subtitle: 'Built specifically for drone videographers, wedding filmers, and commercial media creators.',
+      badge: 'Start here',
+      title: 'Run a shoot from booking to payment',
+      subtitle: 'A simple workspace for your clients, shoots, costs, and invoices.',
       icon: Sparkles,
       iconColor: 'bg-indigo-50 text-indigo-600 border-indigo-200',
       description:
-        'This is not just a simple expense tracker. It interconnects your entire workflow from client booking to travel logging, invoicing, payment tracking, and actual shoot-wise profitability.',
+        'Start by adding a client, then book a shoot, record its costs, send an invoice, and record payments. Your dashboard brings the important numbers together.',
       highlights: [
-        { title: 'End-to-End Pipeline', desc: 'Client → Shoot → Travel Expenses → Invoices → Payments → Net Profit.' },
-        { title: 'Zero Manual Math', desc: 'All financial totals, fuel costs, taxes, and balances calculate automatically.' },
-        { title: 'Client-Wise Accounting', desc: 'Every client has an independent financial profile with complete transaction history.' }
+        { title: '1. Add a client', desc: 'Save the client once so shoots, invoices, and payments stay connected.' },
+        { title: '2. Track the job', desc: 'Add the shoot, crew, equipment, travel, and other costs.' },
+        { title: '3. Bill and collect', desc: 'Create an invoice, then record each payment as it arrives.' }
       ],
       quickActionLabel: 'Explore Dashboard',
       quickActionTab: 'dashboard'
     },
     {
       badge: 'Step 1: Shoots & Projects',
-      title: 'Book, Schedule & Assign Drones & Crew',
-      subtitle: 'Manage commercial shoots, weddings, tourism films, and real estate jobs.',
+      title: 'Book, schedule, and staff a shoot',
+      subtitle: 'Keep the client, date, location, and agreed fee in one project.',
       icon: Film,
       iconColor: 'bg-sky-50 text-sky-600 border-sky-200',
       description:
-        'Create shoot bookings with shoot dates, call times, location (local village, city, or destination), and agreed pricing. You can assign specific FPV drones and crew members with agreed day rates.',
+        'Create a project for each booking. Add its client, shoot date, call time, location, and agreed fee. Assign crew and equipment when you know what the job needs.',
       highlights: [
-        { title: 'Crew Day-Rates', desc: 'Assign pilots, spotters, and editors with custom per-day or per-project pay.' },
-        { title: 'Hardware Assignment', desc: 'Assign specific gear (e.g. 5" Acro Drone, CineWhoop) to prevent double bookings.' },
-        { title: 'Status Tracking', desc: 'Move from Quotation → Confirmed → In Progress → Completed.' }
+        { title: 'Crew costs', desc: 'Add the agreed rate for each assigned pilot, spotter, or editor.' },
+        { title: 'Gear list', desc: 'Keep track of which drone and equipment are planned for a shoot.' },
+        { title: 'Shoot status', desc: 'See which jobs are planned, underway, or completed.' },
       ],
       quickActionLabel: 'View Shoots',
       quickActionTab: 'projects'
     },
     {
-      badge: 'Step 2: Smart Travel & Fuel Engine',
-      title: 'Automated Petrol & Travel Expense Calculator',
-      subtitle: 'Never guess fuel costs again — precise distance and mileage calculations.',
+      badge: 'Step 2: Travel and costs',
+      title: 'Log a trip and estimate fuel cost',
+      subtitle: 'Use distance, vehicle mileage, and fuel price to get an estimate.',
       icon: MapPin,
       iconColor: 'bg-amber-50 text-amber-600 border-amber-200',
       description:
-        'When you travel from your base (e.g., Rajnagar) to shoot locations (Durg, Bhilai, Raipur, or interstate), enter the distance in KM. The system computes fuel cost automatically using your vehicle mileage and current petrol price.',
+        'Log each trip against a client or shoot. For petrol or diesel, choose a vehicle and enter the distance; the app estimates fuel cost using vehicle mileage and price per litre. Adjust the estimate to match what you actually spent.',
       highlights: [
-        { title: 'Fuel Cost Formula', desc: '(Distance in KM ÷ Vehicle Mileage) × Petrol Price per Liter.' },
-        { title: 'Billable vs. Business', desc: 'Tag costs as "Client_Billable" if client pays for travel, or "Business_Expense" if it is internal.' },
-        { title: 'Multiple Modes', desc: 'Supports Car, Bike, Taxi, Train, Flight, Tolls, Hotel, and Food expenses.' }
+        { title: 'Fuel estimate', desc: 'Distance divided by km per litre, multiplied by price per litre.' },
+        { title: 'Who covers it?', desc: 'Mark a cost client-billable when you plan to charge it; otherwise mark it as a business expense.' },
+        { title: 'Other trip costs', desc: 'Add tolls, lodging, and other travel costs as separate records.' },
       ],
       quickActionLabel: 'Open Travel Log',
       quickActionTab: 'travel'
     },
     {
-      badge: 'Step 3: Invoicing & Auto-Reimbursement',
-      title: 'Professional Invoicing with 1-Click Expense Pass-Through',
-      subtitle: 'Bill clients for services and automatically attach unbilled travel expenses.',
+      badge: 'Step 3: Invoices and payments',
+      title: 'Make an invoice and track payments',
+      subtitle: 'Show the client what they are paying for and what is still due.',
       icon: Receipt,
       iconColor: 'bg-emerald-50 text-emerald-600 border-emerald-200',
       description:
-        'Generate GST-compliant invoices and formal quotations with automatic numbering. The system lets you include unbilled travel expenses directly into the invoice with one click so the client reimburses your travel costs!',
+        'Create an itemized invoice and optionally add unbilled client-billable travel costs. Record full or partial payments to keep the remaining balance up to date.',
       highlights: [
-        { title: 'Pass-Through Travel', desc: 'Select unbilled petrol/tolls to auto-add as invoice line items.' },
-        { title: 'Balance Due Tracking', desc: 'Balance automatically decrements as payments are recorded against the invoice.' },
-        { title: 'Instant PDF Export', desc: 'Download clean, branded PDF invoices with GSTIN, terms, and bank details.' }
+        { title: 'Travel on invoice', desc: 'Choose unbilled client-billable travel costs to add as invoice lines.' },
+        { title: 'Balance due', desc: 'The amount due falls as payments are recorded against the invoice.' },
+        { title: 'Share a PDF', desc: 'Download an invoice PDF with your saved business details and payment terms.' },
       ],
       quickActionLabel: 'View Invoices',
       quickActionTab: 'invoices'
     },
     {
-      badge: 'Step 4: Client Financial Profiles',
-      title: 'Complete Client-Wise CRM & Accounting',
+      badge: 'Step 4: Client records',
+      title: 'See each client’s work and payment history',
       subtitle: 'Every client has an independent ledger and performance dashboard.',
       icon: Users,
       iconColor: 'bg-purple-50 text-purple-600 border-purple-200',
       description:
-        'Click on any client to open their 9-tab profile: Overview, Projects, Quotations, Invoices, Payments, Travel Expenses, Other Costs, Documents, and Activity Audit.',
+        'Open a client record to see its shoots, quotations, invoices, payments, and related costs together. Use the profile to follow up on balances and review past work.',
       highlights: [
-        { title: 'Client Net Profit', desc: 'See the exact lifetime profit you made from each client.' },
-        { title: 'Pending Receivables', desc: 'Instantly identify which clients owe pending payment balances.' },
-        { title: 'Multi-Currency Ready', desc: 'Supports INR (₹), USD ($), AED, EUR (€), GBP (£) with stored exchange rates.' }
+        { title: 'Client summary', desc: 'Review billed, received, and outstanding amounts for a client.' },
+        { title: 'Follow up', desc: 'Find invoices that still have a balance waiting for payment.' },
+        { title: 'Currency records', desc: 'Foreign currency totals use the exchange rate saved with each transaction.' },
       ],
       quickActionLabel: 'Explore Clients',
       quickActionTab: 'clients'
     },
     {
-      badge: 'Step 5: The Golden Accounting Rule',
-      title: 'How Profit & Costs are Actually Calculated',
-      subtitle: 'Understanding why your net profit is accurate and protected.',
+      badge: 'Step 5: Understand your numbers',
+      title: 'Understand profit, expenses, and cash',
+      subtitle: 'These numbers answer different questions, so they will not always match.',
       icon: Calculator,
       iconColor: 'bg-rose-50 text-rose-600 border-rose-200',
       description:
-        'Most basic apps treat all expenses as losses. FPV Business Manager correctly separates client-reimbursed costs from internal business overhead.',
+        'Billed revenue is not the same as cash received. The app separates costs marked client-billable from costs your business absorbs. Open Calculations for worked examples.',
       highlights: [
-        { title: 'Billable Expenses', desc: 'Billed to the client and paid back on invoice — does NOT reduce your profit.' },
-        { title: 'Team Payouts', desc: 'Day rates paid to pilots/editors are subtracted as direct cost of sales.' },
-        { title: 'Real Net Profit', desc: 'Total Invoiced Revenue − Unbilled Internal Costs − Crew Payouts = True Net Profit.' }
+        { title: 'Client-billable costs', desc: 'Excluded from profit costs when marked billable, even if not yet invoiced or collected.' },
+        { title: 'Business costs', desc: 'Business expenses and assigned crew rates reduce the profit figure.' },
+        { title: 'Cash is different', desc: 'Cash flow follows payment and expense dates, so it can differ from profit.' }
       ],
       quickActionLabel: 'Check Profit Reports',
       quickActionTab: 'reports'
@@ -134,55 +142,30 @@ export const ProductTourModal: React.FC<ProductTourModalProps> = ({
   ];
 
   const formulas = [
-    {
-      title: 'Automated Fuel Cost Calculation',
-      icon: MapPin,
-      color: 'text-amber-700 bg-amber-50 border-amber-200',
-      formula: 'Fuel Cost = (Distance in KM ÷ Vehicle Mileage in km/L) × Fuel Price per Liter',
-      example: 'Example: 100 KM round-trip at 20 km/L in Swift with Petrol at ₹105/L = (100 ÷ 20) × 105 = ₹525 fuel cost.',
-      rule: 'If you enter distance, mileage, and petrol price, the system calculates the amount automatically with zero manual effort.'
-    },
-    {
-      title: 'Invoice Balance Due & Payment Status',
-      icon: Receipt,
-      color: 'text-emerald-700 bg-emerald-50 border-emerald-200',
-      formula: 'Balance Due = Invoice Total Amount − Sum of Allocated Payments',
-      example: 'Example: Invoice of ₹50,000 with advance payment of ₹20,000 leaves Balance Due of ₹30,000.',
-      rule: 'Status automatically transitions: Unpaid (₹0 paid) → Partially Paid (₹1 to ₹49,999 paid) → Paid (₹50,000 paid).'
-    },
-    {
-      title: 'Client-Billable vs. Business Expense',
-      icon: DollarSign,
-      color: 'text-indigo-700 bg-indigo-50 border-indigo-200',
-      formula: 'Billable Treatment = Reimbursed by Client on Invoice | Business Expense = Internal Overhead',
-      example: 'Example: ₹3,000 petrol for Udaipur wedding shoot tagged as "Client_Billable" is added to client invoice and reimbursed.',
-      rule: 'Pass-through expenses recovered from clients do NOT reduce your profit, because the client pays for them.'
-    },
-    {
-      title: 'True Net Business Profit',
-      icon: TrendingUp,
-      color: 'text-rose-700 bg-rose-50 border-rose-200',
-      formula: 'Net Profit = Total Invoiced Revenue − Unbilled Internal Overhead − Crew Payouts',
-      example: 'Example: ₹75,000 billing − ₹10,000 pilot rate − ₹5,000 internal maintenance = ₹60,000 Net Profit.',
-      rule: 'Reflects your true take-home business earnings after paying your team and internal operational costs.'
-    }
+    { title: "Fuel cost estimate", icon: MapPin, color: "text-amber-700 bg-amber-50 border-amber-200", formula: "Fuel cost = distance / vehicle km per litre x price per litre", example: "100 km / 20 km per litre x INR 105 = INR 525.", rule: "This is an estimate for petrol or diesel. Update the amount to match the actual expense." },
+    { title: "Invoice total", icon: Receipt, color: "text-emerald-700 bg-emerald-50 border-emerald-200", formula: "Invoice total = max(0, subtotal + tax - discount)", example: "INR 50,000 + INR 9,000 tax - INR 2,000 discount = INR 57,000.", rule: "Subtotal is the sum of quantity x unit price for every line item. Tax and discount use the values entered on the invoice." },
+    { title: "Remaining balance", icon: Receipt, color: "text-sky-700 bg-sky-50 border-sky-200", formula: "Invoice total - payments applied = balance due", example: "INR 50,000 invoice - INR 20,000 payment = INR 30,000 still due.", rule: "Each recorded payment updates the balance and payment status. A partial payment leaves a partial balance." },
+    { title: "Client-billable or business cost?", icon: DollarSign, color: "text-indigo-700 bg-indigo-50 border-indigo-200", formula: "Client-billable = planned to charge the client; Business expense = your business absorbs the cost", example: "Mark INR 3,000 of trip fuel client-billable if you intend to add it to the invoice.", rule: "Billable costs are excluded from the profit cost total as soon as they are marked billable, even if they have not yet been invoiced or reimbursed." },
+    { title: "Dashboard net profit", icon: TrendingUp, color: "text-rose-700 bg-rose-50 border-rose-200", formula: "Active invoiced revenue - non-billable expenses - assigned crew rates = net profit", example: "INR 75,000 invoiced - INR 4,000 business costs - INR 6,000 crew rates = INR 65,000.", rule: "Revenue is based on invoices, not payments received. Crew costs use the agreed rates assigned to projects." },
+    { title: "Cash flow margin", icon: CreditCard, color: "text-teal-700 bg-teal-50 border-teal-200", formula: "Payments received - all recorded expenses = cash flow margin", example: "INR 40,000 received - INR 10,000 logged expenses = INR 30,000.", rule: "This includes client-billable expenses and reflects cash timing, so it can differ from net profit." },
+    { title: "Foreign currency totals", icon: DollarSign, color: "text-purple-700 bg-purple-50 border-purple-200", formula: "Transaction amount x saved exchange rate = base currency amount", example: "USD 100 x INR 86.50 per USD = INR 8,650.", rule: "The exchange rate saved on the transaction is used for reporting, preserving the rate used at the time." },
   ];
 
   const step = tourSteps[currentStep];
 
   const handleFinish = () => {
-    localStorage.setItem('fpv_tour_completed', 'true');
+    localStorage.setItem('fpv_tour_v2_completed', 'true');
     onClose();
   };
 
   const handleActionClick = (tab: string) => {
-    localStorage.setItem('fpv_tour_completed', 'true');
+    localStorage.setItem('fpv_tour_v2_completed', 'true');
     onClose();
     if (onNavigateToTab) onNavigateToTab(tab);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 overflow-y-auto">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
@@ -190,9 +173,9 @@ export const ProductTourModal: React.FC<ProductTourModalProps> = ({
       />
 
       {/* Modal Dialog */}
-      <div className="relative w-full max-w-3xl bg-white border border-slate-200 rounded-2xl shadow-2xl z-10 max-h-[92vh] flex flex-col overflow-hidden animate-fade-in-up">
+      <div className="relative w-full max-w-3xl bg-white border border-slate-200 rounded-t-2xl sm:rounded-2xl shadow-2xl z-10 max-h-[95vh] max-h-[95dvh] flex flex-col overflow-hidden animate-fade-in-up">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0 bg-slate-50/70">
+        <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0 bg-slate-50/70">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-xs">
               <Sparkles className="w-4 h-4" />
@@ -201,7 +184,7 @@ export const ProductTourModal: React.FC<ProductTourModalProps> = ({
               <h2 className="text-base font-bold text-slate-900 leading-tight">
                 FPV Business Manager Guide
               </h2>
-              <p className="text-xs text-slate-500">First-time user walkthrough & calculations guide</p>
+              <p className="text-xs text-slate-500">A quick tour of shoots, invoices, and your business numbers</p>
             </div>
           </div>
 
@@ -216,7 +199,7 @@ export const ProductTourModal: React.FC<ProductTourModalProps> = ({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Feature Tour ({currentStep + 1}/6)
+                Feature Tour ({currentStep + 1}/{tourSteps.length})
               </button>
               <button
                 onClick={() => setActiveView('formulas')}
@@ -226,7 +209,7 @@ export const ProductTourModal: React.FC<ProductTourModalProps> = ({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Calculation Rules
+                How numbers are calculated
               </button>
             </div>
 
@@ -240,7 +223,27 @@ export const ProductTourModal: React.FC<ProductTourModalProps> = ({
         </div>
 
         {/* Body Content */}
-        <div className="p-6 overflow-y-auto flex-1 custom-scrollbar text-slate-700 space-y-6">
+        <div className="sm:hidden px-4 pt-3">
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 text-xs">
+            <button
+              type="button"
+              aria-pressed={activeView === 'tour'}
+              onClick={() => setActiveView('tour')}
+              className={`rounded-md px-3 py-2 font-semibold ${activeView === 'tour' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
+            >
+              Tour ({currentStep + 1}/{tourSteps.length})
+            </button>
+            <button
+              type="button"
+              aria-pressed={activeView === 'formulas'}
+              onClick={() => setActiveView('formulas')}
+              className={`rounded-md px-3 py-2 font-semibold ${activeView === 'formulas' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'}`}
+            >
+              Calculations
+            </button>
+          </div>
+        </div>
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1 custom-scrollbar text-slate-700 space-y-5 sm:space-y-6 overscroll-contain">
           {activeView === 'tour' ? (
             <div>
               {/* Step indicator */}
@@ -304,16 +307,16 @@ export const ProductTourModal: React.FC<ProductTourModalProps> = ({
             /* Formulas View */
             <div className="space-y-4">
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-                <h4 className="text-sm font-bold text-slate-900 mb-1 flex items-center gap-2">
+                  <h4 className="text-sm font-bold text-slate-900 mb-1 flex items-center gap-2">
                   <Calculator className="w-4 h-4 text-indigo-600" />
-                  How Financial Calculations Work in FPV Manager
+                  How the app works out your numbers
                 </h4>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  Every metric on your dashboard comes from actual transaction records. Here is the exact business logic and mathematical rules used throughout the system.
+                  See how invoice totals, payments, fuel estimates, profit, and cash flow are worked out, with simple examples for each.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {formulas.map((f, i) => (
                   <div
                     key={i}
@@ -346,7 +349,7 @@ export const ProductTourModal: React.FC<ProductTourModalProps> = ({
         </div>
 
         {/* Footer Navigation */}
-        <div className="px-6 py-4 border-t border-slate-200 flex items-center justify-between shrink-0 bg-slate-50/70">
+        <div className="px-4 sm:px-6 py-3 sm:py-4 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0 bg-slate-50/70">
           {activeView === 'tour' ? (
             <>
               <button
@@ -358,9 +361,12 @@ export const ProductTourModal: React.FC<ProductTourModalProps> = ({
 
               <div className="flex items-center gap-1.5">
                 {tourSteps.map((_, i) => (
-                  <span
+                  <button
+                    type="button"
                     key={i}
                     onClick={() => setCurrentStep(i)}
+                    aria-label={`Go to step ${i + 1}: ${tourSteps[i].badge}`}
+                    aria-current={currentStep === i ? 'step' : undefined}
                     className={`w-2 h-2 rounded-full cursor-pointer transition-all ${
                       currentStep === i ? 'w-5 bg-indigo-600' : 'bg-slate-300 hover:bg-slate-400'
                     }`}

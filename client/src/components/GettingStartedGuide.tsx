@@ -81,9 +81,11 @@ export const GettingStartedGuide: React.FC<GettingStartedGuideProps> = ({
   const completedCount = steps.filter((s) => s.done).length;
   const isAllDone = completedCount === steps.length;
 
-  // If user has completed all steps, allow collapsing it quietly
+  if (isAllDone) return null;
+
+  // Keep the setup guide focused on steps the user still needs to complete.
   return (
-    <div className="bg-white border border-indigo-100 rounded-2xl p-5 shadow-xs bg-gradient-to-br from-white via-indigo-50/20 to-indigo-50/40">
+    <div className="bg-white border border-indigo-100 rounded-2xl p-4 sm:p-5 shadow-xs bg-gradient-to-br from-white via-indigo-50/20 to-indigo-50/40">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-xs">
@@ -91,14 +93,14 @@ export const GettingStartedGuide: React.FC<GettingStartedGuideProps> = ({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-slate-900 tracking-tight">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
                 Simple 4-Step Setup Guide
               </h2>
               <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
                 {completedCount} of 4 Completed
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-snug">
               Everything you need to know to run your shoots and get paid without any complicated accounting.
             </p>
           </div>
@@ -106,7 +108,8 @@ export const GettingStartedGuide: React.FC<GettingStartedGuideProps> = ({
 
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer"
+          aria-label={collapsed ? 'Show setup guide' : 'Hide setup guide'}
+          className="h-10 w-10 shrink-0 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
           title={collapsed ? 'Show guide' : 'Hide guide'}
         >
           {collapsed ? <ChevronDown className="w-5 h-5" /> : <ChevronUp className="w-5 h-5" />}
@@ -115,7 +118,7 @@ export const GettingStartedGuide: React.FC<GettingStartedGuideProps> = ({
 
       {!collapsed && (
         <div className="mt-4 pt-4 border-t border-slate-100">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
             {steps.map((s) => {
               const Icon = s.icon;
               return (

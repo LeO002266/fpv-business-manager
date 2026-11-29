@@ -97,7 +97,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 flex flex-col transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[88vw] bg-white border-r border-slate-200 flex flex-col transition-transform duration-200 ease-in-out lg:static lg:w-64 lg:max-w-none lg:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -118,7 +118,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
           <button
             onClick={() => setIsOpen(false)}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 lg:hidden cursor-pointer"
+            aria-label="Close navigation menu"
+            className="h-10 w-10 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-700 lg:hidden cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -142,7 +143,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         setCurrentTab(item.id);
                         setIsOpen(false);
                       }}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer text-left ${
+                      className={`min-h-11 w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer text-left ${
                         active
                           ? 'bg-indigo-50 text-indigo-700 font-semibold'
                           : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'

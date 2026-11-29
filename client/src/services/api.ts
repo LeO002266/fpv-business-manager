@@ -27,7 +27,7 @@ export async function apiRequest<T = any>(endpoint: string, options: RequestInit
 
 export const api = {
   // Auth
-  login: (credentials: { email: string; password?: string }) =>
+  login: (credentials: { email: string; password: string }) =>
     apiRequest('/auth/login', { method: 'POST', body: JSON.stringify(credentials) }),
   me: () => apiRequest('/auth/me'),
 

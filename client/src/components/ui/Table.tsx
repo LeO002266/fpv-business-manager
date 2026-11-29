@@ -4,8 +4,8 @@ export const Table: React.FC<{ className?: string; children: React.ReactNode }> 
   className = '',
   children,
 }) => (
-  <div className="overflow-x-auto w-full border border-slate-200 rounded-xl bg-white shadow-xs">
-    <table className={`w-full text-left text-sm ${className}`}>{children}</table>
+  <div role="region" aria-label="Scrollable data table" tabIndex={0} className="overflow-x-auto overscroll-x-contain touch-pan-x w-full border border-slate-200 rounded-2xl bg-white shadow-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+    <table className={`w-full min-w-[680px] sm:min-w-full text-left text-sm ${className}`}>{children}</table>
   </div>
 );
 
@@ -30,7 +30,7 @@ export const Th: React.FC<{ children: React.ReactNode; className?: string }> = (
   children,
 }) => (
   <th
-    className={`py-3 px-4 font-semibold text-slate-700 text-xs tracking-wide ${className}`}
+    className={`py-3.5 px-3 sm:px-4 font-semibold text-slate-700 text-xs tracking-wide ${className}`}
   >
     {children}
   </th>
@@ -39,7 +39,7 @@ export const Th: React.FC<{ children: React.ReactNode; className?: string }> = (
 export const Td: React.FC<
   React.TdHTMLAttributes<HTMLTableCellElement> & { children: React.ReactNode }
 > = ({ className = '', children, ...rest }) => (
-  <td className={`py-3.5 px-4 text-slate-700 ${className}`} {...rest}>
+  <td className={`py-3.5 px-3 sm:px-4 text-slate-700 ${className}`} {...rest}>
     {children}
   </td>
 );

@@ -1,7 +1,12 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'fpv-jwt-secret-key-super-secure-2026';
+const IS_DEPLOYED = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+const JWT_SECRET = process.env.JWT_SECRET || (IS_DEPLOYED ? '' : 'fpv-jwt-secret-key-super-secure-2026');
+
+if (IS_DEPLOYED && JWT_SECRET.length < 32) {
+  throw new Error('JWT_SECRET must be at least 32 characters in production.');
+}
 
 export interface AuthUser {
   id: string;
@@ -24,18 +29,19 @@ export function generateToken(user: AuthUser): string {
 }
 
 export function authMiddleware(req: Request, res: Response, next: NextFunction) {
-  // Allow test / dev bypass or check Authorization header
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    // If no header in development, default to the default owner
-    req.user = {
-      id: 'user-owner-1',
-      organizationId: 'org-fpv-default',
-      name: 'Mohit Sharma (Owner)',
-      email: 'owner@aeroshotsfpv.com',
-      role: 'Owner'
-    };
-    return next();
+    if (!IS_DEPLOYED) {
+      req.user = {
+        id: 'user-owner-1',
+        organizationId: 'org-fpv-default',
+        name: 'Mohit Sharma (Owner)',
+        email: 'owner@aeroshotsfpv.com',
+        role: 'Owner'
+      };
+      return next();
+    }
+    return res.status(401).json({ error: 'Authentication required' });
   }
 
   const token = authHeader.split(' ')[1];
