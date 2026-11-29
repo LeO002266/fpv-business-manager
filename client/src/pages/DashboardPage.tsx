@@ -108,8 +108,13 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
       const bOverdue = bDue < todayKey;
       if (aOverdue !== bOverdue) return aOverdue ? -1 : 1;
       return aDue.localeCompare(bDue);
-    })
-    .slice(0, 5);
+    });
+  const visiblePendingInvoices = pendingInvoices.slice(0, 5);
+  const overdueInvoices = pendingInvoices.filter((invoice) => invoice.due_date && invoice.due_date < todayKey);
+  const overdueBalance = overdueInvoices.reduce(
+    (total, invoice) => total + Number(invoice.balance_due ?? invoice.total_amount ?? 0),
+    0,
+  );
 
   // Upcoming / active shoots
   const upcomingShoots = projects
@@ -141,21 +146,25 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
         </div>
       )}
       {/* Welcome & Quick Action Bar */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-5">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-semibold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-100">
-              Overview
+      <section aria-labelledby="dashboard-overview-title" className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 border border-slate-800 rounded-2xl p-5 sm:p-7 shadow-lg shadow-slate-900/10 flex flex-col md:flex-row md:items-center justify-between gap-5 sm:gap-6">
+        <div className="relative z-10">
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-200 bg-white/10 px-2.5 py-1 rounded-full border border-white/10">
+              Business overview
             </span>
-            <span className="text-xs text-slate-500">AeroShots FPV Business</span>
+            <span className="text-xs text-slate-300">AeroShots FPV</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Financial & Operations Dashboard
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Live business status, upcoming shoots, and pending client receivables.
+          <h2 id="dashboard-overview-title" className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+            Your business, at a glance
+          </h2>
+          <p className="text-sm text-slate-300 mt-1.5 max-w-xl">
+            Track cash flow, keep shoots on schedule, and stay ahead of client payments.
           </p>
         </div>
+        <div className="relative z-10 flex w-full flex-col gap-3 md:w-auto md:items-end">
+          <span className="text-xs font-medium text-slate-300">
+            {new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date())}
+          </span>
 
         {/* Primary Action Buttons */}
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-2.5">
@@ -186,6 +195,28 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
           </Button>
         </div>
       </div>
+      </section>
+
+      {overdueInvoices.length > 0 && (
+        <section aria-label="Overdue invoice alert" className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-700">
+              <AlertCircle className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-rose-900">
+                {overdueInvoices.length} overdue {overdueInvoices.length === 1 ? 'invoice' : 'invoices'} need attention
+              </p>
+              <p className="mt-0.5 text-xs text-rose-800">
+                {formatCurrency(overdueBalance)} outstanding past the due date.
+              </p>
+            </div>
+          </div>
+          <Button onClick={() => onNavigate('invoices')} size="sm" variant="secondary" className="border-rose-200 text-rose-800 hover:bg-rose-100">
+            Review overdue invoices
+          </Button>
+        </section>
+      )}
 
       {/* 4-Step Getting Started Guide for New & Non-Tech Users */}
       <GettingStartedGuide
@@ -260,7 +291,7 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
             </div>
           ) : (
             <div className="divide-y divide-slate-100 -mx-5 px-5 flex-1">
-              {pendingInvoices.map((inv) => (
+              {visiblePendingInvoices.map((inv) => (
                 <div
                   key={inv.id}
                   className="py-3 flex items-center justify-between gap-3 hover:bg-slate-50/80 -mx-3 px-3 rounded-lg transition-colors"
