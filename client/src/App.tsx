@@ -1,4 +1,5 @@
 import React, { Suspense, useState, useEffect } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { Sidebar, navigationItems } from './components/Sidebar.js';
 import { Header } from './components/Header.js';
 import { Modal } from './components/Modal.js';
@@ -231,6 +232,9 @@ export function App() {
           </div>
         </Modal>
       )}
+
+      {/* Vercel Web Analytics */}
+      <Analytics />
     </div>
   );
 }
