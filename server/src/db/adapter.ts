@@ -118,10 +118,14 @@ const IS_DEPLOYED = process.env.NODE_ENV === 'production' || process.env.VERCEL 
 export async function createAdapter(): Promise<DbAdapter> {
   if (_adapter) return _adapter;
 
-  const dbUrl = process.env.DATABASE_URL;
+  const dbUrl =
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL ||
+    process.env.POSTGRES_PRISMA_URL ||
+    process.env.POSTGRES_URL_NON_POOLING;
 
   if (!dbUrl && IS_DEPLOYED) {
-    throw new Error('DATABASE_URL must be configured for deployed environments. Local SQLite is disabled.');
+    throw new Error('A PostgreSQL connection URL (DATABASE_URL or POSTGRES_URL) must be configured for deployed environments. Local SQLite is disabled.');
   }
 
   if (dbUrl) {
