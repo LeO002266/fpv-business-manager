@@ -7,7 +7,7 @@ dotenv.config();
 const { Pool } = pg;
 
 export function getPostgresPool(connectionString?: string): pg.Pool | null {
-  const url = connectionString || process.env.DATABASE_URL;
+  const url = connectionString || process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.POSTGRES_PRISMA_URL || process.env.POSTGRES_URL_NON_POOLING;
   if (!url || url.includes('[YOUR-PASSWORD]')) {
     return null;
   }
