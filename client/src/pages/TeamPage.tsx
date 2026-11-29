@@ -168,7 +168,7 @@ export const TeamPage: React.FC = () => {
                   )}
                   <div className="flex justify-between pt-1">
                     <span>Standard Rate:</span>
-                    <span className="text-white font-mono font-bold">
+                    <span className="text-slate-900 font-mono font-bold">
                       {formatCurrency(member.standard_rate)} / {member.payment_type}
                     </span>
                   </div>
@@ -176,8 +176,8 @@ export const TeamPage: React.FC = () => {
               </div>
 
               <div className="mt-4 pt-3 border-t border-slate-200 flex items-center justify-between text-xs">
-                <span className="text-slate-400">{member.project_count || 0} shoots completed</span>
-                <span className="text-emerald-400 font-mono font-bold">
+                <span className="text-slate-500">{member.project_count || 0} shoots completed</span>
+                <span className="text-emerald-700 font-mono font-bold">
                   Earned: {formatCurrency(member.total_earned || 0)}
                 </span>
               </div>

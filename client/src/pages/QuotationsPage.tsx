@@ -236,8 +236,8 @@ export const QuotationsPage: React.FC = () => {
         >
           <form onSubmit={handleConvertQuotation} className="space-y-4 text-xs">
             <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
-              <div className="text-slate-400">Client: <span className="text-white font-bold">{selectedQuotation.client_name}</span></div>
-              <div className="text-slate-400">Total Agreed Amount: <span className="text-emerald-400 font-bold font-mono">{formatCurrency(selectedQuotation.total_amount, selectedQuotation.currency)}</span></div>
+              <div className="text-slate-500">Client: <span className="text-slate-900 font-bold">{selectedQuotation.client_name}</span></div>
+              <div className="text-slate-500">Total Agreed Amount: <span className="text-emerald-700 font-bold font-mono">{formatCurrency(selectedQuotation.total_amount, selectedQuotation.currency)}</span></div>
             </div>
 
             <Field label="Project Name *">

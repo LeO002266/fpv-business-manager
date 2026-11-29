@@ -137,14 +137,14 @@ export const RemindersPage: React.FC = () => {
             <div className="flex items-center gap-3.5">
               <button
                 onClick={() => handleToggleStatus(rem.id, rem.status)}
-                className={`p-1 rounded-lg transition-colors ${
-                  rem.status === 'Completed' ? 'text-emerald-400 bg-emerald-500/10' : 'text-slate-500 hover:text-white'
+                className={`p-1 rounded-lg transition-colors cursor-pointer ${
+                  rem.status === 'Completed' ? 'text-emerald-600 bg-emerald-50' : 'text-slate-400 hover:text-indigo-600'
                 }`}
               >
                 <CheckCircle2 className="w-5 h-5" />
               </button>
               <div>
-                <div className={`font-bold text-xs ${rem.status === 'Completed' ? 'line-through text-slate-400' : 'text-white'}`}>
+                <div className={`font-bold text-sm ${rem.status === 'Completed' ? 'line-through text-slate-400' : 'text-slate-900'}`}>
                   {rem.title}
                 </div>
                 <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-3">

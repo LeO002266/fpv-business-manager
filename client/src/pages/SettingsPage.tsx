@@ -107,8 +107,8 @@ export const SettingsPage: React.FC = () => {
       {/* Main Settings Form */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 bg-white border border-slate-200/90 rounded-xl shadow-xs p-5">
-          <div className="flex items-center gap-2 text-white font-bold text-sm mb-4">
-            <Building className="w-4 h-4 text-emerald-400" />
+          <div className="flex items-center gap-2 text-slate-900 font-bold text-sm mb-4">
+            <Building className="w-4 h-4 text-indigo-600" />
             <span>Organization Profile & Shoot Presets</span>
           </div>
 
@@ -196,11 +196,11 @@ export const SettingsPage: React.FC = () => {
         <div className="space-y-6">
           {/* Multi-Currency Engine */}
           <div className="bg-white border border-slate-200/90 rounded-xl shadow-xs p-5">
-            <div className="flex items-center gap-2 text-white font-bold text-sm mb-3">
-              <Coins className="w-4 h-4 text-emerald-400" />
+            <div className="flex items-center gap-2 text-slate-900 font-bold text-sm mb-3">
+              <Coins className="w-4 h-4 text-indigo-600" />
               <span>Multi-Currency Rates</span>
             </div>
-            <p className="text-xs text-slate-400 mb-3">Base currency: <b className="text-emerald-400">INR (₹)</b>. Rates locked per transaction.</p>
+            <p className="text-xs text-slate-500 mb-3">Base currency: <b className="text-indigo-600 font-bold">INR (₹)</b>. Rates locked per transaction.</p>
 
             <div className="space-y-2.5">
               {currencies.map(c => (
@@ -210,7 +210,7 @@ export const SettingsPage: React.FC = () => {
                     <span className="text-slate-400 text-[11px] ml-1.5">({c.name})</span>
                   </div>
                   {c.is_base ? (
-                    <span className="text-[10px] text-emerald-400 font-bold font-mono">1.00 (BASE)</span>
+                    <span className="text-[10px] text-indigo-600 font-bold font-mono">1.00 (BASE)</span>
                   ) : (
                     <div className="flex items-center gap-1.5 font-mono">
                       <span className="text-slate-500 text-[10px]">1 {c.code} = ₹</span>
@@ -219,7 +219,7 @@ export const SettingsPage: React.FC = () => {
                         step="0.01"
                         defaultValue={c.default_exchange_rate}
                         onBlur={e => handleRateChange(c.code, Number(e.target.value))}
-                        className="w-16 bg-slate-100 border border-slate-200 rounded px-1.5 py-0.5 text-right text-emerald-400 font-bold text-xs"
+                        className="w-16 bg-white border border-slate-300 rounded px-1.5 py-0.5 text-right text-slate-900 font-semibold text-xs"
                       />
                     </div>
                   )}
@@ -231,7 +231,7 @@ export const SettingsPage: React.FC = () => {
           {/* Database Backup & Restore */}
           <div className="bg-white border border-slate-200/90 rounded-xl shadow-xs p-5 space-y-3 text-xs">
             <h3 className="font-bold text-slate-900 text-sm">Data Backup & Migration</h3>
-            <p className="text-slate-400">
+            <p className="text-slate-500">
               Download complete database snapshots or import legacy prototype backups.
             </p>
 
@@ -241,12 +241,12 @@ export const SettingsPage: React.FC = () => {
                 variant="secondary"
                 className="w-full"
               >
-                <Download className="w-4 h-4 text-emerald-400" />
+                <Download className="w-4 h-4 text-indigo-600" />
                 <span>Export Full JSON Backup</span>
               </Button>
 
-              <label className="w-full flex items-center justify-center gap-2 bg-white border border-slate-200/90 rounded-xl shadow-xs text-slate-800 hover:text-white font-semibold py-2.5 rounded-xl cursor-pointer transition-all hover:border-white/10">
-                <Upload className="w-4 h-4 text-sky-400" />
+              <label className="w-full flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-medium py-2 px-3 rounded-lg cursor-pointer transition-colors shadow-xs">
+                <Upload className="w-4 h-4 text-indigo-600" />
                 <span>Restore JSON / Legacy Prototype</span>
                 <input
                   type="file"

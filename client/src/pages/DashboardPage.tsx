@@ -22,6 +22,7 @@ import { api, formatCurrency, formatDate } from '../services/api.js';
 import { RevenueAreaChart } from '../components/charts/RevenueAreaChart.js';
 import { DonutChart, DonutLegend, DonutSlice } from '../components/charts/DonutChart.js';
 import { DONUT_PALETTE } from '../components/charts/chartTheme.js';
+import { GettingStartedGuide } from '../components/GettingStartedGuide.js';
 
 export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = ({ onNavigate }) => {
   const [data, setData] = useState<any>(null);
@@ -163,12 +164,21 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
         </div>
       </div>
 
+      {/* 4-Step Getting Started Guide for New & Non-Tech Users */}
+      <GettingStartedGuide
+        onNavigate={onNavigate}
+        hasClients={(counts.total_clients || 0) > 0}
+        hasProjects={(counts.total_projects || 0) > 0}
+        hasExpenses={(financials.totalExpenses || 0) > 0}
+        hasInvoices={(financials.totalRevenue || 0) > 0}
+      />
+
       {/* 4 Big High-Impact Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           label="Total Money Collected"
           value={formatCurrency(financials.totalReceived || 0)}
-          subtitle="Cash received from clients"
+          subtitle="Cash received in bank / UPI"
           color="emerald"
           icon={CreditCard}
           badge={`${counts.active_clients || 0} Clients`}
@@ -176,7 +186,7 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
         <StatCard
           label="Pending Due (Receivables)"
           value={formatCurrency(financials.pendingReceivables || 0)}
-          subtitle={`${counts.unpaid_invoices || 0} unpaid invoices`}
+          subtitle={`${counts.unpaid_invoices || 0} unpaid invoices waiting`}
           color="amber"
           icon={AlertCircle}
           badge="Awaiting Payment"
@@ -184,15 +194,15 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
         <StatCard
           label="Net Business Profit"
           value={formatCurrency(financials.netProfit || 0)}
-          subtitle={`Total revenue: ${formatCurrency(financials.totalRevenue || 0)}`}
+          subtitle="Your real take-home earnings"
           color="indigo"
           icon={TrendingUp}
-          badge="After Costs"
+          badge="After All Costs"
         />
         <StatCard
           label="Active Shoots"
           value={counts.ongoing_projects || 0}
-          subtitle={`${counts.total_projects || 0} total all-time bookings`}
+          subtitle="Confirmed bookings to fly"
           color="sky"
           icon={Film}
           badge="In Pipeline"

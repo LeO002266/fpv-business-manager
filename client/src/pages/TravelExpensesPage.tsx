@@ -251,7 +251,7 @@ export const TravelExpensesPage: React.FC = () => {
                 {filteredExpenses.map(exp => (
                   <Tr key={exp.id}>
                     <Td className="px-4 text-slate-400 font-mono text-[11px]">{formatDate(exp.expense_date)}</Td>
-                    <Td className="px-4 font-medium text-white">
+                    <Td className="px-4 font-medium text-slate-900">
                       <div>{exp.from_location} → {exp.to_location}</div>
                       <div className="text-[10px] text-slate-400 font-normal">{exp.trip_type}</div>
                     </Td>

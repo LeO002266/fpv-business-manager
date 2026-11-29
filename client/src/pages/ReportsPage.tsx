@@ -252,10 +252,10 @@ export const ReportsPage: React.FC = () => {
                     </Td>
                     <Td className="px-4 text-slate-700">{p.client_name}</Td>
                     <Td className="px-4 text-slate-400">{p.category}</Td>
-                    <Td className="px-4 text-right font-mono text-white">{formatCurrency(p.agreedAmount, p.currency)}</Td>
-                    <Td className="px-4 text-right font-mono text-sky-400">{formatCurrency(p.invoicedAmount, p.currency)}</Td>
-                    <Td className="px-4 text-right font-mono text-rose-400">{formatCurrency(p.totalCost, p.currency)}</Td>
-                    <Td className="px-4 text-right font-mono font-bold text-emerald-400">{formatCurrency(p.netProfit, p.currency)}</Td>
+                    <Td className="px-4 text-right font-mono text-slate-900">{formatCurrency(p.agreedAmount, p.currency)}</Td>
+                    <Td className="px-4 text-right font-mono text-indigo-600 font-semibold">{formatCurrency(p.invoicedAmount, p.currency)}</Td>
+                    <Td className="px-4 text-right font-mono text-rose-600 font-semibold">{formatCurrency(p.totalCost, p.currency)}</Td>
+                    <Td className="px-4 text-right font-mono font-bold text-emerald-700">{formatCurrency(p.netProfit, p.currency)}</Td>
                     <Td className="px-4 text-center">
                       <Badge variant="success" className="font-mono">
                         {p.profitMarginPercent}%

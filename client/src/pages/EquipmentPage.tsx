@@ -209,18 +209,18 @@ export const EquipmentPage: React.FC = () => {
                   </div>
                   <div className="flex justify-between">
                     <span>Purchase Value:</span>
-                    <span className="text-white font-mono font-bold">{formatCurrency(eq.purchase_cost, eq.currency)}</span>
+                    <span className="text-slate-900 font-mono font-bold">{formatCurrency(eq.purchase_cost, eq.currency)}</span>
                   </div>
                 </div>
               </div>
 
               <div className="mt-5 pt-3 border-t border-slate-200 flex items-center justify-between">
-                <span className="text-[11px] text-slate-400">
-                  Repairs: <span className="text-amber-400 font-mono font-bold">{formatCurrency(eq.total_repair_cost || 0)}</span>
+                <span className="text-[11px] text-slate-500">
+                  Repairs: <span className="text-amber-700 font-mono font-bold">{formatCurrency(eq.total_repair_cost || 0)}</span>
                 </span>
                 <button
                   onClick={() => openEquipmentDetail(eq.id)}
-                  className="flex items-center gap-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 rounded-xl transition-all"
+                  className="flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg border border-indigo-200 transition-colors cursor-pointer"
                 >
                   <span>Service Logs</span>
                   <ArrowRight className="w-3.5 h-3.5" />

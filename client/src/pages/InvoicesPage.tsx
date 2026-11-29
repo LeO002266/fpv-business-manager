@@ -476,8 +476,8 @@ export const InvoicesPage: React.FC = () => {
                         key={exp.id}
                         className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
                           isChecked
-                            ? 'bg-white/[0.05] border-emerald-500/40 text-white'
-                            : 'bg-slate-50/50 border-slate-200 text-slate-400'
+                            ? 'bg-indigo-50/80 border-indigo-300 text-slate-900 shadow-xs'
+                            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                         }`}
                       >
                         <div className="flex items-center gap-3">
@@ -491,16 +491,16 @@ export const InvoicesPage: React.FC = () => {
                                 setSelectedExpenseIds([...selectedExpenseIds, exp.id]);
                               }
                             }}
-                            className="w-4 h-4 rounded text-emerald-500 focus:ring-0 bg-slate-100 border-white/[0.15]"
+                            className="w-4 h-4 rounded text-indigo-600 focus:ring-0 bg-white border-slate-300"
                           />
                           <div>
-                            <div className="font-semibold text-xs text-white">{exp.category} Reimbursement</div>
-                            <div className="text-[11px] text-slate-400">
+                            <div className="font-semibold text-xs text-slate-900">{exp.category} Reimbursement</div>
+                            <div className="text-[11px] text-slate-500">
                               {exp.from_location} → {exp.to_location} ({exp.distance_km} km) · {formatDate(exp.expense_date)}
                             </div>
                           </div>
                         </div>
-                        <div className="font-mono font-bold text-emerald-400">
+                        <div className="font-mono font-bold text-emerald-700">
                           {formatCurrency(exp.amount, exp.currency)}
                         </div>
                       </label>
@@ -556,16 +556,16 @@ export const InvoicesPage: React.FC = () => {
           <form onSubmit={handleRecordPayment} className="space-y-4 text-xs">
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
               <div className="flex justify-between">
-                <span className="text-slate-400">Total Invoice:</span>
-                <span className="font-mono text-white">{formatCurrency(selectedInvoice.total_amount, selectedInvoice.currency)}</span>
+                <span className="text-slate-500">Total Invoice:</span>
+                <span className="font-mono font-bold text-slate-900">{formatCurrency(selectedInvoice.total_amount, selectedInvoice.currency)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Already Paid:</span>
-                <span className="font-mono text-emerald-400">{formatCurrency(selectedInvoice.amount_paid, selectedInvoice.currency)}</span>
+                <span className="text-slate-500">Already Paid:</span>
+                <span className="font-mono font-semibold text-emerald-700">{formatCurrency(selectedInvoice.amount_paid, selectedInvoice.currency)}</span>
               </div>
-              <div className="flex justify-between font-bold pt-1 border-t border-slate-200">
+              <div className="flex justify-between font-bold pt-1.5 border-t border-slate-200">
                 <span className="text-slate-800">Balance Outstanding:</span>
-                <span className="font-mono text-amber-400">{formatCurrency(selectedInvoice.balance_due, selectedInvoice.currency)}</span>
+                <span className="font-mono text-amber-800">{formatCurrency(selectedInvoice.balance_due, selectedInvoice.currency)}</span>
               </div>
             </div>
 
