@@ -100,6 +100,17 @@ export function App() {
   const [authUser, setAuthUser] = useState<{ name: string; email: string; role: string } | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [signedOut, setSignedOut] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => document.documentElement.classList.contains('dark'));
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+    document.documentElement.style.colorScheme = darkMode ? 'dark' : 'light';
+    try {
+      localStorage.setItem('fpv_theme', darkMode ? 'dark' : 'light');
+    } catch {
+      // Keep the selected theme for this session if storage is unavailable.
+    }
+  }, [darkMode]);
 
   useEffect(() => {
     let active = true;
@@ -178,6 +189,8 @@ export function App() {
         isOpen={sidebarOpen}
         setIsOpen={setSidebarOpen}
         onOpenTour={() => setTourOpen(true)}
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode((current) => !current)}
       />
 
       {/* Main Content Area */}

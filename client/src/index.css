@@ -138,3 +138,93 @@
     scroll-margin-top: calc(4rem + env(safe-area-inset-top));
   }
 }
+
+/* Class-based dark theme shared by page and component utility classes. */
+.dark {
+  color-scheme: dark;
+}
+
+.dark body {
+  background-color: #020617;
+  color: #e2e8f0;
+}
+
+.dark :is([class~="bg-white"], [class~="bg-white/95"]) {
+  background-color: #0f172a;
+}
+
+.dark :is([class~="bg-slate-50"], [class~="bg-slate-50/50"], [class~="bg-slate-50/60"], [class~="bg-slate-50/70"], [class~="bg-slate-50/80"]) {
+  background-color: #0b1220;
+}
+
+.dark :is([class~="bg-slate-100"], [class~="bg-slate-200"], [class~="bg-slate-200/60"], [class~="bg-slate-200/70"]) {
+  background-color: #1e293b;
+}
+
+.dark :is([class~="bg-indigo-50"], [class~="bg-indigo-50/80"]) {
+  background-color: #1e1b4b;
+}
+
+.dark [class~="bg-indigo-100"] { background-color: #312e81; }
+.dark [class~="bg-emerald-50"] { background-color: #052e24; }
+.dark [class~="bg-amber-50"] { background-color: #422006; }
+.dark [class~="bg-rose-50"] { background-color: #4c0519; }
+.dark [class~="bg-sky-50"] { background-color: #082f49; }
+.dark [class~="bg-purple-50"] { background-color: #3b0764; }
+.dark [class~="bg-teal-50"] { background-color: #042f2e; }
+
+.dark :is([class~="text-slate-900"], [class~="text-slate-800"]) { color: #f1f5f9; }
+.dark :is([class~="text-slate-700"], [class~="text-slate-600"], [class~="text-slate-300"]) { color: #cbd5e1; }
+.dark :is([class~="text-slate-500"], [class~="text-slate-400"]) { color: #94a3b8; }
+.dark [class~="text-indigo-900"],
+.dark [class~="text-indigo-800"],
+.dark [class~="text-indigo-700"] { color: #c7d2fe; }
+.dark [class~="text-indigo-600"] { color: #a5b4fc; }
+.dark [class~="text-emerald-900"],
+.dark [class~="text-emerald-800"],
+.dark [class~="text-emerald-700"] { color: #6ee7b7; }
+.dark [class~="text-emerald-600"] { color: #34d399; }
+.dark [class~="text-rose-900"],
+.dark [class~="text-rose-800"],
+.dark [class~="text-rose-700"] { color: #fda4af; }
+.dark [class~="text-rose-600"] { color: #fb7185; }
+.dark [class~="text-amber-900"],
+.dark [class~="text-amber-800"],
+.dark [class~="text-amber-700"] { color: #fcd34d; }
+.dark [class~="text-amber-600"] { color: #fbbf24; }
+.dark [class~="text-sky-900"],
+.dark [class~="text-sky-800"],
+.dark [class~="text-sky-700"] { color: #7dd3fc; }
+.dark [class~="text-sky-600"] { color: #38bdf8; }
+.dark [class~="text-purple-900"],
+.dark [class~="text-purple-800"],
+.dark [class~="text-purple-700"] { color: #d8b4fe; }
+.dark [class~="text-purple-600"] { color: #c084fc; }
+.dark [class~="text-teal-900"],
+.dark [class~="text-teal-800"],
+.dark [class~="text-teal-700"] { color: #5eead4; }
+.dark [class~="text-teal-600"] { color: #2dd4bf; }
+
+.dark :is([class~="border-slate-100"], [class~="border-slate-200"], [class~="border-slate-200/80"], [class~="border-slate-200/90"]) {
+  border-color: #334155;
+}
+.dark [class~="border-slate-300"] { border-color: #475569; }
+.dark [class~="divide-slate-100"] > :not([hidden]) ~ :not([hidden]) { border-color: #334155; }
+.dark :is([class~="border-indigo-100"], [class~="border-indigo-200"], [class~="border-indigo-200/80"]) { border-color: #4338ca; }
+.dark [class~="border-emerald-200"] { border-color: #065f46; }
+.dark [class~="border-rose-200"] { border-color: #9f1239; }
+.dark [class~="border-amber-200"] { border-color: #92400e; }
+.dark [class~="border-sky-200"] { border-color: #075985; }
+.dark [class~="border-purple-200"] { border-color: #6b21a8; }
+.dark [class~="border-teal-200"] { border-color: #115e59; }
+
+.dark :is([class~="hover:bg-slate-50"]:hover, [class~="hover:bg-slate-100"]:hover, [class~="hover:bg-slate-200/60"]:hover) {
+  background-color: #1e293b;
+}
+.dark [class~="hover:bg-indigo-100"]:hover { background-color: #3730a3; }
+.dark [class~="hover:text-slate-900"]:hover { color: #f8fafc; }
+.dark [class~="ring-slate-50"] { --tw-ring-color: #020617; }
+
+.dark .recharts-cartesian-grid line { stroke: #334155 !important; }
+.dark .recharts-cartesian-axis-tick text { fill: #94a3b8 !important; }
+.dark .recharts-pie path { stroke: #0f172a !important; }

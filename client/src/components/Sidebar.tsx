@@ -16,7 +16,9 @@ import {
   Settings,
   X,
   Camera,
-  Sparkles
+  Sparkles,
+  Moon,
+  Sun
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -25,6 +27,8 @@ interface SidebarProps {
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
   onOpenTour?: () => void;
+  darkMode: boolean;
+  onToggleDarkMode: () => void;
 }
 
 export interface NavItem {
@@ -84,6 +88,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isOpen,
   setIsOpen,
   onOpenTour,
+  darkMode,
+  onToggleDarkMode,
 }) => {
   return (
     <>
@@ -172,6 +178,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Bottom Tour & Business Card */}
         <div className="p-3.5 border-t border-slate-200 bg-slate-50/50 space-y-2">
+          <button
+            type="button"
+            onClick={onToggleDarkMode}
+            aria-pressed={darkMode}
+            aria-label={`Switch to ${darkMode ? 'light' : 'dark'} mode`}
+            className="w-full min-h-11 flex items-center gap-2.5 px-3 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+          >
+            {darkMode ? <Sun className="h-4 w-4 text-amber-500" /> : <Moon className="h-4 w-4 text-indigo-600" />}
+            <span>{darkMode ? 'Light mode' : 'Dark mode'}</span>
+            <span className="ml-auto text-xs text-slate-500">{darkMode ? 'On' : 'Off'}</span>
+          </button>
+
           {onOpenTour && (
             <button
               onClick={() => {
