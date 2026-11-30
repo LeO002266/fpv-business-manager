@@ -118,10 +118,15 @@ const IS_DEPLOYED = process.env.NODE_ENV === 'production' || process.env.VERCEL 
 export async function createAdapter(): Promise<DbAdapter> {
   if (_adapter) return _adapter;
 
-  const dbUrl = process.env.DATABASE_URL;
+  // Vercel's Supabase/Postgres integration exposes POSTGRES_URL. Keep
+  // DATABASE_URL as the preferred override for local and custom deployments.
+  const configuredDatabaseUrl = process.env.DATABASE_URL;
+  const dbUrl = configuredDatabaseUrl && !configuredDatabaseUrl.includes('[YOUR-PASSWORD]')
+    ? configuredDatabaseUrl
+    : process.env.POSTGRES_URL;
 
   if ((!dbUrl || dbUrl.includes('[YOUR-PASSWORD]')) && IS_DEPLOYED) {
-    throw new Error('DATABASE_URL is missing or still contains a placeholder. Configure the Supabase PostgreSQL connection string in Vercel.');
+    throw new Error('PostgreSQL connection is missing. Configure DATABASE_URL or POSTGRES_URL in Vercel.');
   }
 
   if (dbUrl) {
