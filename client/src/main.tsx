@@ -12,6 +12,16 @@ try {
   // Theme preference is optional when browser storage is unavailable.
 }
 
+if ('serviceWorker' in navigator) {
+  const registerServiceWorker = () => {
+    void navigator.serviceWorker.register('/sw.js').catch(() => {
+      // The app remains usable in browsers that block service workers.
+    });
+  };
+  if (document.readyState === 'complete') registerServiceWorker();
+  else window.addEventListener('load', registerServiceWorker, { once: true });
+}
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />

@@ -70,6 +70,16 @@ interface QuickAction {
   color: string;
 }
 
+interface InstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
+
+function isRunningStandalone(): boolean {
+  return window.matchMedia?.('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+}
+
 const quickActions: QuickAction[] = [
   { tab: 'projects', label: 'New Shoot', icon: Film, color: 'text-indigo-600 bg-indigo-50 border-indigo-200' },
   { tab: 'travel', label: 'Log Travel / Fuel', icon: MapPin, color: 'text-amber-600 bg-amber-50 border-amber-200' },
@@ -101,6 +111,9 @@ export function App() {
   const [authChecked, setAuthChecked] = useState(false);
   const [signedOut, setSignedOut] = useState(false);
   const [darkMode, setDarkMode] = useState(() => document.documentElement.classList.contains('dark'));
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
+  const [installGuideOpen, setInstallGuideOpen] = useState(false);
+  const [appInstalled, setAppInstalled] = useState(isRunningStandalone);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -111,6 +124,41 @@ export function App() {
       // Keep the selected theme for this session if storage is unavailable.
     }
   }, [darkMode]);
+
+  useEffect(() => {
+    const handleInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as InstallPromptEvent);
+    };
+    const handleInstalled = () => {
+      setAppInstalled(true);
+      setInstallPrompt(null);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleInstallPrompt);
+    window.addEventListener('appinstalled', handleInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleInstallPrompt);
+      window.removeEventListener('appinstalled', handleInstalled);
+    };
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (!installPrompt) {
+      setInstallGuideOpen(true);
+      return;
+    }
+
+    try {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === 'accepted') setAppInstalled(true);
+    } catch {
+      setInstallGuideOpen(true);
+    } finally {
+      setInstallPrompt(null);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -191,6 +239,11 @@ export function App() {
         onOpenTour={() => setTourOpen(true)}
         darkMode={darkMode}
         onToggleDarkMode={() => setDarkMode((current) => !current)}
+        isAppInstalled={appInstalled}
+        onInstallApp={() => {
+          setSidebarOpen(false);
+          void handleInstallApp();
+        }}
       />
 
       {/* Main Content Area */}
@@ -244,6 +297,25 @@ export function App() {
         onClose={() => setTourOpen(false)}
         onNavigateToTab={(tab) => setCurrentTab(tab)}
       />
+
+      <Modal
+        isOpen={installGuideOpen}
+        onClose={() => setInstallGuideOpen(false)}
+        title="Add FPV Manager to your phone"
+        maxWidth="md"
+      >
+        <div className="space-y-4 text-sm">
+          <p className="text-slate-600">Add it to your Home Screen once. After that, it opens in its own app window without the browser address bar.</p>
+          <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <h3 className="font-semibold text-slate-900">Android</h3>
+            <p className="mt-1 text-slate-600">In Chrome, tap the ⋮ menu, choose <strong>Install app</strong> or <strong>Add to Home screen</strong>, then confirm.</p>
+          </section>
+          <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <h3 className="font-semibold text-slate-900">iPhone or iPad</h3>
+            <p className="mt-1 text-slate-600">Open this page in Safari, tap <strong>Share</strong>, choose <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</p>
+          </section>
+        </div>
+      </Modal>
 
       {/* Global Quick Add Action Sheet */}
       {quickAddOpen && (

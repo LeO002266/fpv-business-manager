@@ -18,7 +18,8 @@ import {
   Camera,
   Sparkles,
   Moon,
-  Sun
+  Sun,
+  Download
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -29,6 +30,8 @@ interface SidebarProps {
   onOpenTour?: () => void;
   darkMode: boolean;
   onToggleDarkMode: () => void;
+  isAppInstalled: boolean;
+  onInstallApp: () => void;
 }
 
 export interface NavItem {
@@ -90,6 +93,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenTour,
   darkMode,
   onToggleDarkMode,
+  isAppInstalled,
+  onInstallApp,
 }) => {
   return (
     <>
@@ -178,6 +183,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Bottom Tour & Business Card */}
         <div className="p-3.5 border-t border-slate-200 bg-slate-50/50 space-y-2">
+          {!isAppInstalled && (
+            <button
+              type="button"
+              onClick={onInstallApp}
+              className="w-full min-h-11 flex items-center gap-2.5 px-3 rounded-xl text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition-colors"
+            >
+              <Download className="h-4 w-4 text-indigo-600" />
+              <span>Install on this device</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onToggleDarkMode}
