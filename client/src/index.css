@@ -3,9 +3,22 @@
 @tailwind utilities;
 
 @layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
   body {
     @apply bg-slate-50 text-slate-800 font-sans antialiased;
     min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
   }
 }
 
@@ -27,8 +40,9 @@
   .mobile-bottom-nav {
     @apply fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white/95 backdrop-blur-xl shadow-md;
     height: calc(4.25rem + env(safe-area-inset-bottom));
-    padding: 0.25rem 0 max(env(safe-area-inset-bottom), 0.25rem);
+    padding: 0.25rem max(env(safe-area-inset-right), 0.5rem) max(env(safe-area-inset-bottom), 0.25rem) max(env(safe-area-inset-left), 0.5rem);
     box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
+    -webkit-tap-highlight-color: transparent;
   }
 
   .mobile-nav-item {
@@ -61,6 +75,10 @@
   button, a, input, select, textarea {
     touch-action: manipulation;
   }
+
+  button, a {
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 
 /* Crisp custom scrollbar */
@@ -89,5 +107,34 @@
 
   .page-header-actions > * {
     width: 100% !important;
+  }
+}
+
+@media (max-width: 1023px) {
+  .app-shell {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .app-header {
+    height: calc(3.5rem + env(safe-area-inset-top));
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .mobile-sidebar {
+    height: 100vh;
+    height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .mobile-modal-shell {
+    padding-bottom: env(safe-area-inset-bottom);
+    overscroll-behavior: contain;
+  }
+
+  .mobile-main-content {
+    min-width: 0;
+    scroll-margin-top: calc(4rem + env(safe-area-inset-top));
   }
 }

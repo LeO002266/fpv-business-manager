@@ -26,7 +26,7 @@ export const Header: React.FC<HeaderProps> = ({
   const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
 
   return (
-    <header className="h-14 lg:h-16 border-b border-slate-200 bg-white/95 backdrop-blur-md sticky top-0 z-30 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
+    <header className="app-header h-14 lg:h-16 border-b border-slate-200 bg-white/95 backdrop-blur-md sticky top-0 z-30 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2">
       <div className="flex items-center gap-2 min-w-0">
         <button
           onClick={onOpenSidebar}
