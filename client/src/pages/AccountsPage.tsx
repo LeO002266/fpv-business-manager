@@ -60,8 +60,8 @@ export const AccountsPage: React.FC = () => {
     <div className="space-y-6">
       {/* Header */}
       <PageHeader
-        title="Accounts & Cash Flow Management"
-        subtitle="Reconciled dual-entry tracking: Invoiced Billings vs Actual Bank & Cash Receipts"
+        title="Cash flow"
+        subtitle="Compare invoices, payments and recorded costs."
       />
 
       {/* Main KPI Row */}

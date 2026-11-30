@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import {
-  TrendingUp,
   CreditCard,
   AlertCircle,
   Receipt,
   MapPin,
-  Users,
   Film,
   Plus,
   ArrowRight,
@@ -24,7 +22,7 @@ import { DonutChart, DonutLegend, DonutSlice } from '../components/charts/DonutC
 import { DONUT_PALETTE } from '../components/charts/chartTheme.js';
 import { GettingStartedGuide } from '../components/GettingStartedGuide.js';
 
-export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = ({ onNavigate }) => {
+export const DashboardPage: React.FC<{ onNavigate: (page: string) => void; onCreate: (page: string) => void }> = ({ onNavigate, onCreate }) => {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [timeFilter, setTimeFilter] = useState('all');
@@ -150,15 +148,15 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
         <div className="relative z-10">
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-200 bg-white/10 px-2.5 py-1 rounded-full border border-white/10">
-              Business overview
+              Your FPV work
             </span>
-            <span className="text-xs text-slate-300">Your business workspace</span>
+            <span className="text-xs text-slate-300">Clients, shoots and money</span>
           </div>
           <h2 id="dashboard-overview-title" className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            Your business, at a glance
+            See everything in one place
           </h2>
           <p className="text-sm text-slate-300 mt-1.5 max-w-xl">
-            Track cash flow, keep shoots on schedule, and stay ahead of client payments.
+            Keep track of bookings, payments, travel and other costs.
           </p>
         </div>
         <div className="relative z-10 flex w-full flex-col gap-3 md:w-auto md:items-end">
@@ -169,29 +167,29 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
         {/* Primary Action Buttons */}
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-2.5">
           <Button
-            onClick={() => onNavigate('projects')}
+            onClick={() => onCreate('projects')}
             icon={Plus}
             variant="primary"
             size="md"
             className="col-span-2 sm:col-span-1"
           >
-            New Shoot
+            Book a shoot
           </Button>
           <Button
-            onClick={() => onNavigate('travel')}
+            onClick={() => onCreate('travel')}
             icon={MapPin}
             variant="secondary"
             size="md"
           >
-            Log Travel & Fuel
+            Add travel
           </Button>
           <Button
-            onClick={() => onNavigate('invoices')}
+            onClick={() => onCreate('invoices')}
             icon={Receipt}
             variant="secondary"
             size="md"
           >
-            New Invoice
+            Create invoice
           </Button>
         </div>
       </div>
@@ -218,9 +216,10 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
         </section>
       )}
 
-      {/* 4-Step Getting Started Guide for New & Non-Tech Users */}
+      {/* Simple setup guide for new users */}
       <GettingStartedGuide
         onNavigate={onNavigate}
+        onCreate={onCreate}
         hasClients={(counts.total_clients || 0) > 0}
         hasProjects={(counts.total_projects || 0) > 0}
         hasExpenses={(financials.totalExpenses || 0) > 0}
@@ -230,36 +229,32 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
       {/* 4 Big High-Impact Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard
-          label="Total Money Collected"
+          label="Money received"
           value={formatCurrency(financials.totalReceived || 0)}
-          subtitle="Cash received in bank / UPI"
+          subtitle="Payments from clients"
           color="emerald"
           icon={CreditCard}
-          badge={`${counts.active_clients || 0} Clients`}
         />
         <StatCard
-          label="Pending Due (Receivables)"
+          label="Still owed"
           value={formatCurrency(financials.pendingReceivables || 0)}
-          subtitle={`${counts.unpaid_invoices || 0} unpaid invoices waiting`}
+          subtitle={`${counts.unpaid_invoices || 0} unpaid invoices`}
           color="amber"
           icon={AlertCircle}
-          badge="Awaiting Payment"
         />
         <StatCard
-          label="Net Business Profit"
-          value={formatCurrency(financials.netProfit || 0)}
-          subtitle="Invoices less business costs and crew rates"
+          label="Expenses logged"
+          value={formatCurrency(financials.totalExpenses || 0)}
+          subtitle="Travel and other costs saved"
           color="indigo"
-          icon={TrendingUp}
-          badge="After All Costs"
+          icon={Receipt}
         />
         <StatCard
-          label="Active Shoots"
+          label="Upcoming shoots"
           value={counts.ongoing_projects || 0}
-          subtitle="Confirmed bookings to fly"
+          subtitle="Bookings to prepare for"
           color="sky"
           icon={Film}
-          badge="In Pipeline"
         />
       </div>
 

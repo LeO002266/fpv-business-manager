@@ -130,8 +130,8 @@ export const EquipmentPage: React.FC = () => {
     <div className="space-y-6">
       {/* Top Header */}
       <PageHeader
-        title="Drone & Equipment Asset Inventory"
-        subtitle="FPV fleet, high-speed cameras, LiPo battery sets, controllers, and maintenance logs"
+        title="Drones & gear"
+        subtitle="Keep a list of the equipment you take on shoots."
         actions={
           <>
             <SearchInput

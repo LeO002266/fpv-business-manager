@@ -106,8 +106,8 @@ export const SettingsPage: React.FC = () => {
     <div className="space-y-6">
       {/* Top Header */}
       <PageHeader
-        title="Enterprise Business Settings & Multi-Currency Engine"
-        subtitle="Configure base location, fuel parameters, global exchange rates, and database backup / restore"
+        title="Business settings"
+        subtitle="Update your business details, vehicles and fuel information."
       />
 
       {savedSuccess && (

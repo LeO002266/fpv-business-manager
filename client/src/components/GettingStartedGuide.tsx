@@ -16,6 +16,7 @@ import { Button } from './ui/Button.js';
 
 interface GettingStartedGuideProps {
   onNavigate: (tab: string) => void;
+  onCreate: (tab: string) => void;
   hasClients: boolean;
   hasProjects: boolean;
   hasExpenses: boolean;
@@ -24,6 +25,7 @@ interface GettingStartedGuideProps {
 
 export const GettingStartedGuide: React.FC<GettingStartedGuideProps> = ({
   onNavigate,
+  onCreate,
   hasClients,
   hasProjects,
   hasExpenses,
@@ -35,10 +37,10 @@ export const GettingStartedGuide: React.FC<GettingStartedGuideProps> = ({
     {
       id: 'client',
       stepNum: '1',
-      title: 'Add your first Client',
-      desc: 'Save the person or event planner who hired you (name, phone number, city).',
+      title: 'Add a client',
+      desc: 'Save the person or planner who booked the shoot.',
       done: hasClients,
-      actionLabel: '+ Add Client',
+      actionLabel: 'Add client',
       tab: 'clients',
       icon: Users,
       color: 'text-sky-600 bg-sky-50 border-sky-200'
@@ -46,10 +48,10 @@ export const GettingStartedGuide: React.FC<GettingStartedGuideProps> = ({
     {
       id: 'project',
       stepNum: '2',
-      title: 'Book a Shoot / Project',
-      desc: 'Set the shoot date, location, call time, and agreed total price for the shoot.',
+      title: 'Book a shoot',
+      desc: 'Add the client, date, location and agreed price.',
       done: hasProjects,
-      actionLabel: '+ Book Shoot',
+      actionLabel: 'Book shoot',
       tab: 'projects',
       icon: Film,
       color: 'text-indigo-600 bg-indigo-50 border-indigo-200'
@@ -57,10 +59,10 @@ export const GettingStartedGuide: React.FC<GettingStartedGuideProps> = ({
     {
       id: 'expense',
       stepNum: '3',
-      title: 'Log Travel & Petrol',
-      desc: 'Enter distance in KM. The app calculates petrol cost automatically.',
+      title: 'Add travel costs',
+      desc: 'Enter distance, vehicle mileage and fuel price for an estimate.',
       done: hasExpenses,
-      actionLabel: '+ Log Petrol',
+      actionLabel: 'Add travel',
       tab: 'travel',
       icon: MapPin,
       color: 'text-amber-600 bg-amber-50 border-amber-200'
@@ -68,10 +70,10 @@ export const GettingStartedGuide: React.FC<GettingStartedGuideProps> = ({
     {
       id: 'invoice',
       stepNum: '4',
-      title: 'Send Invoice & Get Paid',
-      desc: 'Generate a clean bill with 1-click travel reimbursement, then record payments.',
+      title: 'Send an invoice',
+      desc: 'Create a bill for the shoot and record payments as they arrive.',
       done: hasInvoices,
-      actionLabel: '+ Create Bill',
+      actionLabel: 'Create invoice',
       tab: 'invoices',
       icon: Receipt,
       color: 'text-emerald-600 bg-emerald-50 border-emerald-200'
@@ -94,14 +96,14 @@ export const GettingStartedGuide: React.FC<GettingStartedGuideProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
-                Simple 4-Step Setup Guide
+                Start with these 4 steps
               </h2>
               <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
-                {completedCount} of 4 Completed
+                {completedCount} of 4 done
               </span>
             </div>
             <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-snug">
-              Everything you need to know to run your shoots and get paid without any complicated accounting.
+              Add clients and shoots, then keep track of travel, invoices and payments.
             </p>
           </div>
         </div>
@@ -156,7 +158,7 @@ export const GettingStartedGuide: React.FC<GettingStartedGuideProps> = ({
 
                   <div className="pt-3 mt-2 border-t border-slate-100/80">
                     <button
-                      onClick={() => onNavigate(s.tab)}
+                      onClick={() => s.done ? onNavigate(s.tab) : onCreate(s.tab)}
                       className={`w-full py-1.5 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer ${
                         s.done
                           ? 'text-slate-600 hover:text-slate-900 bg-slate-100/80 hover:bg-slate-200/70'
@@ -179,14 +181,14 @@ export const GettingStartedGuide: React.FC<GettingStartedGuideProps> = ({
                 ?
               </span>
               <span>
-                <strong>Confused about calculations?</strong> Petrol cost = (Distance ÷ Mileage) × Fuel Price. Client-billable travel is reimbursed so it won't reduce your profit!
+                <strong>Fuel estimate:</strong> distance ÷ km per litre × fuel price. Enter the trip details and update the amount if needed.
               </span>
             </div>
             <button
-              onClick={() => onNavigate('travel')}
+              onClick={() => onCreate('travel')}
               className="font-bold text-indigo-700 hover:text-indigo-900 underline shrink-0 cursor-pointer"
             >
-              Test Petrol Calculator →
+              Add travel
             </button>
           </div>
         </div>

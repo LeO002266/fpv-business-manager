@@ -1,4 +1,4 @@
-import React, { Suspense, useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect, useRef } from 'react';
 import { Sidebar, navigationItems } from './components/Sidebar.js';
 import { Header } from './components/Header.js';
 import { Modal } from './components/Modal.js';
@@ -10,12 +10,9 @@ import { api } from './services/api.js';
 import {
   Users,
   Film,
-  FileSpreadsheet,
   Receipt,
   MapPin,
   TrendingDown,
-  Cpu,
-  UserCheck,
   CreditCard,
   LucideIcon
 } from 'lucide-react';
@@ -81,14 +78,12 @@ function isRunningStandalone(): boolean {
 }
 
 const quickActions: QuickAction[] = [
-  { tab: 'projects', label: 'New Shoot', icon: Film, color: 'text-indigo-600 bg-indigo-50 border-indigo-200' },
-  { tab: 'travel', label: 'Log Travel / Fuel', icon: MapPin, color: 'text-amber-600 bg-amber-50 border-amber-200' },
-  { tab: 'invoices', label: 'New Invoice', icon: Receipt, color: 'text-emerald-600 bg-emerald-50 border-emerald-200' },
-  { tab: 'clients', label: 'New Client', icon: Users, color: 'text-sky-600 bg-sky-50 border-sky-200' },
-  { tab: 'payments', label: 'Record Payment', icon: CreditCard, color: 'text-teal-600 bg-teal-50 border-teal-200' },
-  { tab: 'quotations', label: 'New Quotation', icon: FileSpreadsheet, color: 'text-purple-600 bg-purple-50 border-purple-200' },
-  { tab: 'equipment', label: 'Add Gear / Drone', icon: Cpu, color: 'text-rose-600 bg-rose-50 border-rose-200' },
-  { tab: 'team', label: 'Add Pilot / Crew', icon: UserCheck, color: 'text-slate-600 bg-slate-100 border-slate-300' },
+  { tab: 'projects', label: 'New shoot', icon: Film, color: 'text-indigo-600 bg-indigo-50 border-indigo-200' },
+  { tab: 'clients', label: 'Add client', icon: Users, color: 'text-sky-600 bg-sky-50 border-sky-200' },
+  { tab: 'invoices', label: 'Create invoice', icon: Receipt, color: 'text-emerald-600 bg-emerald-50 border-emerald-200' },
+  { tab: 'payments', label: 'Record payment', icon: CreditCard, color: 'text-teal-600 bg-teal-50 border-teal-200' },
+  { tab: 'travel', label: 'Log travel', icon: MapPin, color: 'text-amber-600 bg-amber-50 border-amber-200' },
+  { tab: 'expenses', label: 'Add expense', icon: TrendingDown, color: 'text-rose-600 bg-rose-50 border-rose-200' },
 ];
 
 function PageFallback() {
@@ -107,6 +102,8 @@ export function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [createRequest, setCreateRequest] = useState<{ tab: string; id: number } | null>(null);
+  const createRequestSequence = useRef(0);
   const [authUser, setAuthUser] = useState<{ name: string; email: string; role: string } | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [signedOut, setSignedOut] = useState(false);
@@ -193,19 +190,6 @@ export function App() {
     return () => window.removeEventListener('fpv:session-expired', expireSession);
   }, []);
 
-  // Automatically show tour on first visit
-  useEffect(() => {
-    if (import.meta.env.PROD && !authUser) return;
-    try {
-      const hasSeenTour = localStorage.getItem('fpv_tour_v2_completed');
-      if (!hasSeenTour) {
-        setTourOpen(true);
-      }
-    } catch {
-      // ignore storage access errors
-    }
-  }, [authUser]);
-
   if (!authChecked) {
     return <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">Checking your session…</div>;
   }
@@ -223,20 +207,28 @@ export function App() {
     return item ? item.label : 'Dashboard';
   };
 
-  const handleQuickSelect = (tab: string) => {
+  const navigateTo = (tab: string) => {
     setCurrentTab(tab);
+    setCreateRequest(null);
+  };
+
+  const requestCreate = (tab: string) => {
+    setCurrentTab(tab);
+    createRequestSequence.current += 1;
+    setCreateRequest({ tab, id: createRequestSequence.current });
     setQuickAddOpen(false);
   };
+
+  const activeCreateRequest = createRequest?.tab === currentTab ? createRequest.id : 0;
 
   return (
     <div className="app-shell min-h-screen bg-slate-50 text-slate-900 flex font-sans antialiased">
       {/* Sidebar Navigation */}
       <Sidebar
         currentTab={currentTab}
-        setCurrentTab={setCurrentTab}
+        setCurrentTab={navigateTo}
         isOpen={sidebarOpen}
         setIsOpen={setSidebarOpen}
-        onOpenTour={() => setTourOpen(true)}
         darkMode={darkMode}
         onToggleDarkMode={() => setDarkMode((current) => !current)}
         isAppInstalled={appInstalled}
@@ -251,7 +243,6 @@ export function App() {
         <Header
           title={getPageTitle()}
           userName={authUser?.name || 'Owner'}
-          userRole={authUser?.role || 'Owner'}
           onLogout={() => {
             localStorage.removeItem('fpv_token');
             setAuthUser(null);
@@ -264,14 +255,14 @@ export function App() {
 
         <main className="mobile-main-content px-3 py-4 pb-24 sm:p-6 lg:p-8 flex-1 max-w-7xl w-full mx-auto">
           <Suspense fallback={<PageFallback />}>
-            {currentTab === 'dashboard' && <DashboardPage onNavigate={setCurrentTab} />}
-            {currentTab === 'clients' && <ClientsPage />}
-            {currentTab === 'projects' && <ProjectsPage />}
-            {currentTab === 'quotations' && <QuotationsPage />}
-            {currentTab === 'invoices' && <InvoicesPage />}
-            {currentTab === 'payments' && <PaymentsPage />}
-            {currentTab === 'travel' && <TravelExpensesPage />}
-            {currentTab === 'expenses' && <BusinessExpensesPage />}
+            {currentTab === 'dashboard' && <DashboardPage onNavigate={navigateTo} onCreate={requestCreate} />}
+            {currentTab === 'clients' && <ClientsPage createRequest={activeCreateRequest} />}
+            {currentTab === 'projects' && <ProjectsPage createRequest={activeCreateRequest} />}
+            {currentTab === 'quotations' && <QuotationsPage createRequest={activeCreateRequest} />}
+            {currentTab === 'invoices' && <InvoicesPage createRequest={activeCreateRequest} />}
+            {currentTab === 'payments' && <PaymentsPage createRequest={activeCreateRequest} />}
+            {currentTab === 'travel' && <TravelExpensesPage createRequest={activeCreateRequest} />}
+            {currentTab === 'expenses' && <BusinessExpensesPage createRequest={activeCreateRequest} />}
             {currentTab === 'accounts' && <AccountsPage />}
             {currentTab === 'equipment' && <EquipmentPage />}
             {currentTab === 'team' && <TeamPage />}
@@ -284,7 +275,7 @@ export function App() {
 
       <MobileBottomNav
         currentTab={currentTab}
-        onNavigate={setCurrentTab}
+        onNavigate={navigateTo}
         onQuickAdd={() => setQuickAddOpen(true)}
         onOpenMenu={() => setSidebarOpen(true)}
       />
@@ -295,7 +286,7 @@ export function App() {
       <ProductTourModal
         isOpen={tourOpen}
         onClose={() => setTourOpen(false)}
-        onNavigateToTab={(tab) => setCurrentTab(tab)}
+        onNavigateToTab={navigateTo}
       />
 
       <Modal
@@ -322,16 +313,16 @@ export function App() {
         <Modal
           isOpen={quickAddOpen}
           onClose={() => setQuickAddOpen(false)}
-          title="Quick Action"
+          title="What would you like to add?"
           maxWidth="md"
         >
           <div className="space-y-3">
-            <p className="text-xs text-slate-500">Select what you would like to create:</p>
+            <p className="text-xs text-slate-500">Choose a record to add.</p>
             <div className="grid grid-cols-2 gap-2.5">
               {quickActions.map((action) => (
                 <button
                   key={action.tab}
-                  onClick={() => handleQuickSelect(action.tab)}
+                  onClick={() => requestCreate(action.tab)}
                   className="min-h-16 bg-white hover:bg-slate-50 border border-slate-200/90 hover:border-indigo-300 flex items-center gap-2.5 p-3 rounded-xl text-left text-xs font-semibold text-slate-800 transition-all shadow-xs cursor-pointer"
                 >
                   <span className={`p-2 rounded-lg border ${action.color}`}>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ModuleLoading } from '../components/ui/ModuleLoading.js';
 import {
   Film,
@@ -34,7 +34,8 @@ import {
   EmptyState
 } from '../components/ui/index.js';
 
-export const ProjectsPage: React.FC = () => {
+export const ProjectsPage: React.FC<{ createRequest?: number }> = ({ createRequest = 0 }) => {
+  const lastHandledCreateRequest = useRef(0);
   const [projects, setProjects] = useState<Project[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [team, setTeam] = useState<TeamMember[]>([]);
@@ -72,9 +73,26 @@ export const ProjectsPage: React.FC = () => {
     notes: ''
   });
 
+  const openNewProject = () => {
+    setFormData({
+      client_id: '', name: '', category: 'Wedding Shoot', description: '',
+      shoot_date: getLocalDateInputValue(), start_time: '06:00', end_time: '18:00',
+      location: '', city: '', state: '', country: 'India', currency: getBaseCurrency(),
+      quoted_amount: 0, agreed_amount: 0, advance_amount: 0, status: 'Confirmed', notes: ''
+    });
+    setShowAddModal(true);
+  };
+
   useEffect(() => {
     loadData();
   }, []);
+
+  useEffect(() => {
+    if (createRequest > 0 && !loading && createRequest !== lastHandledCreateRequest.current) {
+      lastHandledCreateRequest.current = createRequest;
+      openNewProject();
+    }
+  }, [createRequest, loading]);
 
   const loadData = async () => {
     try {
@@ -148,8 +166,8 @@ export const ProjectsPage: React.FC = () => {
     <div className="space-y-6">
       {/* Top Header & Filters */}
       <PageHeader
-        title="Shoot Bookings & Project Management"
-        subtitle="FPV shoot schedules, location logistics, crew rates, and project-wise profitability"
+        title="Shoots"
+        subtitle="Bookings, shoot dates, locations and agreed prices."
         actions={
           <>
             <SearchInput
@@ -158,7 +176,7 @@ export const ProjectsPage: React.FC = () => {
               placeholder="Search shoots, client, location..."
               className="w-56 sm:w-64"
             />
-            <Button icon={Plus} onClick={() => setShowAddModal(true)}>
+            <Button icon={Plus} onClick={openNewProject}>
               New Shoot
             </Button>
           </>

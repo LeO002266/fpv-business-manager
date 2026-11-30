@@ -95,8 +95,8 @@ export const RemindersPage: React.FC = () => {
     <div className="space-y-6">
       {/* Top Header */}
       <PageHeader
-        title="Reminders & Operational Alerts"
-        subtitle="Scheduled alarms for upcoming shoots, payment due follow-ups, and maintenance intervals"
+        title="Reminders"
+        subtitle="Keep up with upcoming shoots, payments and maintenance."
         actions={
           <Button onClick={() => setShowAddModal(true)} icon={Plus}>
             New Reminder

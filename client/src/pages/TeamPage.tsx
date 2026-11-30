@@ -87,8 +87,8 @@ export const TeamPage: React.FC = () => {
     <div className="space-y-6">
       {/* Top Header */}
       <PageHeader
-        title="Crew & Pilot Directory"
-        subtitle="FPV pilots, spotters, camera operators, editors, standard rates, and shoot project payouts"
+        title="Crew"
+        subtitle="Save pilot and crew details and their agreed rates."
         actions={
           <>
             <SearchInput

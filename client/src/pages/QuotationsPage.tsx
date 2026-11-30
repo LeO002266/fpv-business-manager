@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ModuleLoading } from '../components/ui/ModuleLoading.js';
 import {
   FileSpreadsheet,
@@ -33,7 +33,8 @@ import {
   EmptyState
 } from '../components/ui/index.js';
 
-export const QuotationsPage: React.FC = () => {
+export const QuotationsPage: React.FC<{ createRequest?: number }> = ({ createRequest = 0 }) => {
+  const lastHandledCreateRequest = useRef(0);
   const currencies = getCurrencies().length ? getCurrencies() : [{ code: getBaseCurrency(), name: 'Base currency' }];
   const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
@@ -90,6 +91,22 @@ export const QuotationsPage: React.FC = () => {
       items: [...formData.items, { description: 'Additional FPV Spotter / Travel Allowance', quantity: 1, unit_price: 5000 }]
     });
   };
+
+  const openNewQuotation = () => {
+    setFormData({
+      client_id: '', issue_date: getLocalDateInputValue(), valid_until: getLocalDateInputValue(30),
+      currency: getBaseCurrency(), exchange_rate: 1.0, tax_percent: 0, discount_amount: 0,
+      terms: '', notes: '', items: []
+    });
+    setShowAddModal(true);
+  };
+
+  useEffect(() => {
+    if (createRequest > 0 && !loading && createRequest !== lastHandledCreateRequest.current) {
+      lastHandledCreateRequest.current = createRequest;
+      openNewQuotation();
+    }
+  }, [createRequest, loading]);
 
   const handleItemChange = (index: number, field: string, value: any) => {
     const updated = [...formData.items];
@@ -162,8 +179,8 @@ export const QuotationsPage: React.FC = () => {
     <div className="space-y-6">
       {/* Top Header */}
       <PageHeader
-        title="Quotations & Pre-Booking Estimates"
-        subtitle="Professional proposals with 1-click seamless conversion to Confirmed Project & Invoice"
+        title="Quotes"
+        subtitle="Send a price estimate before a shoot is booked."
         actions={
           <>
             <SearchInput
@@ -172,8 +189,8 @@ export const QuotationsPage: React.FC = () => {
               placeholder="Search quotation #, client..."
               className="w-56 sm:w-64"
             />
-            <Button icon={Plus} onClick={() => setShowAddModal(true)}>
-              Create Quotation
+            <Button icon={Plus} onClick={openNewQuotation}>
+              New quote
             </Button>
           </>
         }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, Menu, Plus, Receipt, Film } from 'lucide-react';
+import { LayoutDashboard, Menu, Plus, Users, Film } from 'lucide-react';
 
 interface MobileBottomNavProps {
   currentTab: string;
@@ -17,7 +17,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   const items = [
     { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
     { id: 'projects', label: 'Shoots', icon: Film },
-    { id: 'invoices', label: 'Invoices', icon: Receipt },
+    { id: 'clients', label: 'Clients', icon: Users },
   ];
 
   return (

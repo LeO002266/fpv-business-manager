@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ModuleLoading } from '../components/ui/ModuleLoading.js';
 import {
   Receipt,
@@ -36,7 +36,8 @@ import {
   EmptyState
 } from '../components/ui/index.js';
 
-export const InvoicesPage: React.FC = () => {
+export const InvoicesPage: React.FC<{ createRequest?: number }> = ({ createRequest = 0 }) => {
+  const lastHandledCreateRequest = useRef(0);
   const currencies = getCurrencies().length ? getCurrencies() : [{ code: getBaseCurrency(), name: 'Base currency' }];
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
@@ -116,6 +117,25 @@ export const InvoicesPage: React.FC = () => {
       console.error('Failed to fetch unbilled expenses', err);
     }
   };
+
+  const openNewInvoice = () => {
+    setFormData({
+      client_id: '', project_id: '', invoice_number: '', issue_date: getLocalDateInputValue(),
+      due_date: getLocalDateInputValue(15), service_description: '', service_amount: 0,
+      currency: getBaseCurrency(), exchange_rate: 1.0, tax_percent: 0, discount_amount: 0,
+      notes: '', payment_terms: ''
+    });
+    setUnbilledExpenses([]);
+    setSelectedExpenseIds([]);
+    setShowAddModal(true);
+  };
+
+  useEffect(() => {
+    if (createRequest > 0 && !loading && createRequest !== lastHandledCreateRequest.current) {
+      lastHandledCreateRequest.current = createRequest;
+      openNewInvoice();
+    }
+  }, [createRequest, loading]);
 
   const handleDownloadPDF = async (invId: string) => {
     try {
@@ -230,8 +250,8 @@ export const InvoicesPage: React.FC = () => {
     <div className="space-y-6">
       {/* Top Banner & Stats */}
       <PageHeader
-        title="Client Invoices & Billing Management"
-        subtitle="Itemized shoot billing, automatic travel reimbursement integration, and vector PDF exports"
+        title="Invoices"
+        subtitle="Create bills for your shoots and see what is still due."
         actions={
           <>
             <SearchInput
@@ -242,13 +262,7 @@ export const InvoicesPage: React.FC = () => {
             />
             <Button
               icon={Plus}
-              onClick={() => {
-                setFormData({
-                  ...formData,
-                  invoice_number: ''
-                });
-                setShowAddModal(true);
-              }}
+              onClick={openNewInvoice}
             >
               Create Invoice
             </Button>

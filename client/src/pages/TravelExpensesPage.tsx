@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ModuleLoading } from '../components/ui/ModuleLoading.js';
 import {
   MapPin,
@@ -37,7 +37,8 @@ import {
   EmptyState
 } from '../components/ui/index.js';
 
-export const TravelExpensesPage: React.FC = () => {
+export const TravelExpensesPage: React.FC<{ createRequest?: number }> = ({ createRequest = 0 }) => {
+  const lastHandledCreateRequest = useRef(0);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
@@ -192,6 +193,13 @@ export const TravelExpensesPage: React.FC = () => {
     setShowAddModal(true);
   };
 
+  useEffect(() => {
+    if (createRequest > 0 && !loading && createRequest !== lastHandledCreateRequest.current) {
+      lastHandledCreateRequest.current = createRequest;
+      openNewTravel();
+    }
+  }, [createRequest, loading]);
+
   const openEditTravel = (expense: Expense) => {
     setEditingExpenseId(expense.id);
     setFormData({
@@ -251,8 +259,8 @@ export const TravelExpensesPage: React.FC = () => {
     <div className="space-y-6">
       {/* Top Header */}
       <PageHeader
-        title="Travel & Fuel Expense Logistics"
-        subtitle="Track trip costs and client-billable travel using your vehicle and fuel settings"
+        title="Travel & fuel"
+        subtitle="Log trip distance and estimate fuel costs for a shoot."
         actions={
           <>
             <SearchInput

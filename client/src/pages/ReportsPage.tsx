@@ -117,8 +117,8 @@ export const ReportsPage: React.FC = () => {
     <div className="space-y-6">
       {/* Top Header */}
       <PageHeader
-        title="Financial & Operational Analytics Reports"
-        subtitle="Profit & loss statements, client-wise profit rankings, project profitability, and travel auditing"
+        title="Reports"
+        subtitle="Review income, expenses, clients and shoots over time."
         actions={
           <Button onClick={handleExportCurrent} icon={Download}>
             Export CSV Report

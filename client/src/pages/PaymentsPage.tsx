@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ModuleLoading } from '../components/ui/ModuleLoading.js';
 import {
   CreditCard,
@@ -31,7 +31,8 @@ import {
   EmptyState
 } from '../components/ui/index.js';
 
-export const PaymentsPage: React.FC = () => {
+export const PaymentsPage: React.FC<{ createRequest?: number }> = ({ createRequest = 0 }) => {
+  const lastHandledCreateRequest = useRef(0);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -98,6 +99,21 @@ export const PaymentsPage: React.FC = () => {
     }
   };
 
+  const openNewPayment = () => {
+    setFormData({
+      client_id: '', invoice_id: '', amount: 0, payment_date: getLocalDateInputValue(),
+      payment_method: 'UPI', reference_number: '', currency: getBaseCurrency(), exchange_rate: 1.0, notes: ''
+    });
+    setShowAddModal(true);
+  };
+
+  useEffect(() => {
+    if (createRequest > 0 && !loading && createRequest !== lastHandledCreateRequest.current) {
+      lastHandledCreateRequest.current = createRequest;
+      openNewPayment();
+    }
+  }, [createRequest, loading]);
+
   const totalCollected = payments.reduce((t, p) => t + Number(p.base_amount), 0);
   const upiCollected = payments.filter(p => p.payment_method === 'UPI').reduce((t, p) => t + Number(p.base_amount), 0);
   const bankCollected = payments.filter(p => p.payment_method === 'Bank Transfer').reduce((t, p) => t + Number(p.base_amount), 0);
@@ -115,8 +131,8 @@ export const PaymentsPage: React.FC = () => {
     <div className="space-y-6">
       {/* Top Header */}
       <PageHeader
-        title="Payments & Collections Ledger"
-        subtitle="Recorded client collections, multi-invoice allocations, and UPI/Bank reconciliation"
+        title="Payments"
+        subtitle="Record full or partial payments from clients."
         actions={
           <>
             <SearchInput
@@ -125,7 +141,7 @@ export const PaymentsPage: React.FC = () => {
               placeholder="Search receipt #, client, UTR..."
               className="w-56 sm:w-64"
             />
-            <Button icon={Plus} onClick={() => setShowAddModal(true)}>
+            <Button icon={Plus} onClick={openNewPayment}>
               Record Payment
             </Button>
           </>

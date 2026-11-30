@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   LayoutDashboard,
   Film,
@@ -15,8 +15,8 @@ import {
   Bell,
   Settings,
   X,
+  ChevronDown,
   Camera,
-  Sparkles,
   Moon,
   Sun,
   Download
@@ -27,7 +27,6 @@ interface SidebarProps {
   setCurrentTab: (tab: string) => void;
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
-  onOpenTour?: () => void;
   darkMode: boolean;
   onToggleDarkMode: () => void;
   isAppInstalled: boolean;
@@ -48,54 +47,86 @@ export interface NavGroup {
 
 const navGroups: NavGroup[] = [
   {
-    label: 'Main',
+    label: 'Your work',
     items: [
       { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { id: 'projects', label: 'Shoots & Projects', icon: Film },
-      { id: 'clients', label: 'Clients & CRM', icon: Users },
+      { id: 'projects', label: 'Shoots', icon: Film },
+      { id: 'clients', label: 'Clients', icon: Users },
     ],
   },
   {
-    label: 'Billing & Money',
+    label: 'Getting paid',
     items: [
-      { id: 'invoices', label: 'Invoices & Billing', icon: Receipt },
-      { id: 'payments', label: 'Payments Received', icon: CreditCard },
-      { id: 'quotations', label: 'Quotations', icon: FileSpreadsheet },
+      { id: 'invoices', label: 'Invoices', icon: Receipt },
+      { id: 'payments', label: 'Payments', icon: CreditCard },
+      { id: 'quotations', label: 'Quotes', icon: FileSpreadsheet },
     ],
   },
   {
-    label: 'Expenses & Fuel',
+    label: 'Costs',
     items: [
-      { id: 'travel', label: 'Travel & Fuel Log', icon: MapPin },
-      { id: 'expenses', label: 'Business Expenses', icon: TrendingDown },
-      { id: 'accounts', label: 'Cash Flow & Accounts', icon: Wallet },
-    ],
-  },
-  {
-    label: 'Operations & Insights',
-    items: [
-      { id: 'reports', label: 'Profit & Reports', icon: BarChart3 },
-      { id: 'equipment', label: 'Drones & Gear', icon: Cpu },
-      { id: 'team', label: 'Pilots & Crew', icon: UserCheck },
-      { id: 'reminders', label: 'Reminders', icon: Bell },
-      { id: 'settings', label: 'Settings', icon: Settings },
+      { id: 'travel', label: 'Travel & fuel', icon: MapPin },
+      { id: 'expenses', label: 'Other expenses', icon: TrendingDown },
     ],
   },
 ];
 
-export const navigationItems = navGroups.flatMap((g) => g.items);
+const moreItems: NavItem[] = [
+  { id: 'accounts', label: 'Cash flow', icon: Wallet },
+  { id: 'reports', label: 'Reports', icon: BarChart3 },
+  { id: 'equipment', label: 'Drones & gear', icon: Cpu },
+  { id: 'team', label: 'Crew', icon: UserCheck },
+  { id: 'reminders', label: 'Reminders', icon: Bell },
+  { id: 'settings', label: 'Business settings', icon: Settings },
+];
+
+export const navigationItems = [...navGroups.flatMap((g) => g.items), ...moreItems];
 
 export const Sidebar: React.FC<SidebarProps> = ({
   currentTab,
   setCurrentTab,
   isOpen,
   setIsOpen,
-  onOpenTour,
   darkMode,
   onToggleDarkMode,
   isAppInstalled,
   onInstallApp,
 }) => {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const activeMore = moreItems.some((item) => item.id === currentTab);
+
+  useEffect(() => {
+    if (activeMore) setMoreOpen(true);
+  }, [activeMore]);
+
+  const renderItem = (item: NavItem) => {
+    const Icon = item.icon;
+    const active = currentTab === item.id;
+    return (
+      <button
+        key={item.id}
+        onClick={() => {
+          setCurrentTab(item.id);
+          setIsOpen(false);
+        }}
+        className={`min-h-11 w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer text-left ${
+          active
+            ? 'bg-indigo-50 text-indigo-700 font-semibold'
+            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+        }`}
+      >
+        <span className="flex items-center gap-3">
+          <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-indigo-600' : 'text-slate-400'}`} />
+          <span>{item.label}</span>
+        </span>
+        {item.badge && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700 font-semibold">
+            {item.badge}
+          </span>
+        )}
+      </button>
+    );
+  };
   return (
     <>
       {/* Mobile Backdrop */}
@@ -123,7 +154,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 FPV Manager
               </span>
               <span className="text-[11px] text-slate-500 font-medium tracking-wide">
-                Aerial ERP
+                Shoot business
               </span>
             </div>
           </div>
@@ -143,45 +174,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div className="px-3 mb-2 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
                 {group.label}
               </div>
-              <div className="space-y-0.5">
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  const active = currentTab === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => {
-                        setCurrentTab(item.id);
-                        setIsOpen(false);
-                      }}
-                      className={`min-h-11 w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer text-left ${
-                        active
-                          ? 'bg-indigo-50 text-indigo-700 font-semibold'
-                          : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                      }`}
-                    >
-                      <span className="flex items-center gap-3">
-                        <Icon
-                          className={`w-4 h-4 shrink-0 ${
-                            active ? 'text-indigo-600' : 'text-slate-400 group-hover:text-slate-600'
-                          }`}
-                        />
-                        <span>{item.label}</span>
-                      </span>
-                      {item.badge && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700 font-semibold">
-                          {item.badge}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+              <div className="space-y-0.5">{group.items.map(renderItem)}</div>
             </div>
           ))}
+          <div>
+            <button
+              type="button"
+              aria-expanded={moreOpen || activeMore}
+              onClick={() => setMoreOpen((open) => !open)}
+              className="min-h-11 w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors"
+            >
+              <span>More</span>
+              <ChevronDown className={`h-4 w-4 transition-transform ${moreOpen || activeMore ? 'rotate-180' : ''}`} />
+            </button>
+            {(moreOpen || activeMore) && <div className="mt-1 space-y-0.5">{moreItems.map(renderItem)}</div>}
+          </div>
         </div>
 
-        {/* Bottom Tour & Business Card */}
+        {/* Bottom App Controls */}
         <div className="p-3.5 border-t border-slate-200 bg-slate-50/50 space-y-2">
           {!isAppInstalled && (
             <button
@@ -206,29 +216,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <span className="ml-auto text-xs text-slate-500">{darkMode ? 'On' : 'Off'}</span>
           </button>
 
-          {onOpenTour && (
-            <button
-              onClick={() => {
-                onOpenTour();
-                setIsOpen(false);
-              }}
-              className="w-full flex items-center justify-center gap-2 p-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold border border-indigo-200 transition-colors cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-              <span>How Features Work (Tour)</span>
-            </button>
-          )}
-
           <div className="flex items-center gap-3 p-2 rounded-lg bg-white border border-slate-200/80 shadow-xs">
             <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-700 font-bold text-xs">
               <Camera className="w-4 h-4" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-slate-900 truncate">
-                Workspace
+                Your business
               </p>
               <p className="text-[11px] text-slate-500 truncate">
-                Business records
+                Clients, shoots & money
               </p>
             </div>
           </div>

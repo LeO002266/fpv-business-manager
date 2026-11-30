@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ModuleLoading } from '../components/ui/ModuleLoading.js';
 import {
   Users,
@@ -39,7 +39,8 @@ import {
   EmptyState
 } from '../components/ui/index.js';
 
-export const ClientsPage: React.FC = () => {
+export const ClientsPage: React.FC<{ createRequest?: number }> = ({ createRequest = 0 }) => {
+  const lastHandledCreateRequest = useRef(0);
   const currencies = getCurrencies().length ? getCurrencies() : [{ code: getBaseCurrency(), name: 'Base currency' }];
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,9 +65,25 @@ export const ClientsPage: React.FC = () => {
     notes: ''
   });
 
+  const openNewClient = () => {
+    setFormData({
+      name: '', company_name: '', contact_person: '', phone: '', whatsapp: '', email: '',
+      billing_address: '', city: '', state: '', country: 'India', gstin: '',
+      client_type: 'Wedding Planner', preferred_currency: getBaseCurrency(), notes: ''
+    });
+    setShowAddModal(true);
+  };
+
   useEffect(() => {
     loadClients();
   }, []);
+
+  useEffect(() => {
+    if (createRequest > 0 && !loading && createRequest !== lastHandledCreateRequest.current) {
+      lastHandledCreateRequest.current = createRequest;
+      openNewClient();
+    }
+  }, [createRequest, loading]);
 
   const loadClients = async () => {
     try {
@@ -131,8 +148,8 @@ export const ClientsPage: React.FC = () => {
     <div className="space-y-6">
       {/* Top Header & Search Bar */}
       <PageHeader
-        title="Client CRM & Financial Portfolios"
-        subtitle="Independent accounting, shoot history, and billing records per client"
+        title="Clients"
+        subtitle="Contact details and shoot history for each customer."
         actions={
           <>
             <SearchInput
@@ -141,7 +158,7 @@ export const ClientsPage: React.FC = () => {
               placeholder="Search clients, company, city..."
               className="w-56 sm:w-64"
             />
-            <Button icon={Plus} onClick={() => setShowAddModal(true)}>
+            <Button icon={Plus} onClick={openNewClient}>
               Add Client
             </Button>
           </>
