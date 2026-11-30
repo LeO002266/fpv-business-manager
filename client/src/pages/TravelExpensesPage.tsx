@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ModuleLoading } from '../components/ui/ModuleLoading.js';
 import {
   MapPin,
   Plus,
@@ -13,7 +14,7 @@ import {
   Truck
 } from 'lucide-react';
 import { Expense, Vehicle, Client, Project, TeamMember } from '../types.js';
-import { api, formatCurrency, formatDate } from '../services/api.js';
+import { api, formatCurrency, formatDate, getBaseCurrency, getLocalDateInputValue } from '../services/api.js';
 import { Modal } from '../components/Modal.js';
 import { StatCard } from '../components/StatCard.js';
 import {
@@ -44,26 +45,27 @@ export const TravelExpensesPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [billingFilter, setBillingFilter] = useState('All');
+  const [organizationSettings, setOrganizationSettings] = useState<any>(null);
 
   const [formData, setFormData] = useState<any>({
-    expense_date: new Date().toISOString().slice(0, 10),
+    expense_date: getLocalDateInputValue(),
     client_id: '',
     project_id: '',
     vehicle_id: '',
     spent_by_id: '',
-    from_location: 'Rajnagar Village',
-    to_location: 'Raipur Mayfair Lake Resort',
+    from_location: '',
+    to_location: '',
     travel_mode: 'Car',
     trip_type: 'Round-Trip',
     category: 'Petrol',
-    distance_km: 140,
-    vehicle_mileage: 20,
-    fuel_price_per_liter: 105,
-    amount: 735,
-    currency: 'INR',
+    distance_km: 0,
+    vehicle_mileage: 0,
+    fuel_price_per_liter: 0,
+    amount: 0,
+    currency: getBaseCurrency(),
     exchange_rate: 1.0,
-    billing_treatment: 'Client_Billable',
-    vendor_name: 'Indian Oil Kumhari',
+    billing_treatment: 'Business_Expense',
+    vendor_name: '',
     payment_method: 'UPI',
     notes: ''
   });
@@ -75,18 +77,20 @@ export const TravelExpensesPage: React.FC = () => {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [expRes, vehRes, clRes, projRes, teamRes] = await Promise.all([
+      const [expRes, vehRes, clRes, projRes, teamRes, settingsRes] = await Promise.all([
         api.getExpenses({ expense_type: 'Travel' }),
         api.getVehicles(),
         api.getClients(),
         api.getProjects(),
-        api.getTeam()
+        api.getTeam(),
+        api.getSettings()
       ]);
       setExpenses(expRes);
       setVehicles(vehRes);
       setClients(clRes);
       setProjects(projRes);
       setTeam(teamRes);
+      setOrganizationSettings(settingsRes.organization || null);
     } catch (err) {
       console.error('Failed to load travel expenses', err);
     } finally {
@@ -98,10 +102,10 @@ export const TravelExpensesPage: React.FC = () => {
   const handleVehicleChange = (vehId: string) => {
     const v = vehicles.find(x => x.id === vehId);
     if (v) {
-      const mileage = Number(v.mileage_km_per_liter) || 20;
+      const mileage = Number(v.mileage_km_per_liter) || 0;
       const dist = Number(formData.distance_km) || 0;
-      const fuelPrice = Number(formData.fuel_price_per_liter) || 105;
-      const calc = (dist > 0 && mileage > 0) ? Math.round(((dist / mileage) * fuelPrice) * 100) / 100 : 0;
+      const fuelPrice = Number(formData.fuel_price_per_liter) || Number(organizationSettings?.fuel_price) || 0;
+      const calc = (dist > 0 && mileage > 0 && fuelPrice > 0) ? Math.round(((dist / mileage) * fuelPrice) * 100) / 100 : 0;
       setFormData({
         ...formData,
         vehicle_id: vehId,
@@ -131,15 +135,24 @@ export const TravelExpensesPage: React.FC = () => {
 
   const handleCreateExpense = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (formData.billing_treatment === 'Client_Billable' && !formData.client_id) {
+      notify('Choose a client before marking this travel expense billable.', 'error');
+      return;
+    }
+    if (Number(formData.amount) <= 0) {
+      notify('Enter an expense amount greater than zero.', 'error');
+      return;
+    }
     try {
       await api.createExpense({
         ...formData,
         expense_type: 'Travel'
       });
       setShowAddModal(false);
+      notify('Travel expense saved.', 'success');
       loadData();
     } catch (err) {
-      alert('Failed to log travel expense');
+      console.error('Could not log travel expense', err);
     }
   };
 
@@ -161,12 +174,14 @@ export const TravelExpensesPage: React.FC = () => {
     return matchesSearch && matchesBilling;
   });
 
+  if (loading) return <ModuleLoading label="travel expenses" />;
+
   return (
     <div className="space-y-6">
       {/* Top Header */}
       <PageHeader
         title="Travel & Fuel Expense Logistics"
-        subtitle="Rajnagar base to Durg, Bhilai, Raipur & national routes with mileage formula calculation"
+        subtitle="Track trip costs and client-billable travel using your vehicle and fuel settings"
         actions={
           <>
             <SearchInput
@@ -175,7 +190,24 @@ export const TravelExpensesPage: React.FC = () => {
               placeholder="Search route, destination, vehicle..."
               className="w-56 sm:w-64"
             />
-            <Button icon={Plus} onClick={() => setShowAddModal(true)}>
+            <Button icon={Plus} onClick={() => {
+              setFormData({
+                ...formData,
+                expense_date: getLocalDateInputValue(),
+                from_location: organizationSettings?.base_city || '',
+                distance_km: 0,
+                vehicle_mileage: Number(organizationSettings?.default_mileage) || 0,
+                fuel_price_per_liter: Number(organizationSettings?.fuel_price) || 0,
+                amount: 0,
+                client_id: '',
+                project_id: '',
+                vehicle_id: '',
+                vendor_name: '',
+                billing_treatment: 'Business_Expense',
+                notes: ''
+              });
+              setShowAddModal(true);
+            }}>
               Log Travel / Fuel
             </Button>
           </>
@@ -344,7 +376,10 @@ export const TravelExpensesPage: React.FC = () => {
               <Field label="Expense Category">
                 <Select
                   value={formData.category}
-                  onChange={e => setFormData({ ...formData, category: e.target.value })}
+                  onChange={e => {
+                    const category = e.target.value;
+                    setFormData({ ...formData, category, amount: ['Petrol', 'Diesel'].includes(category) ? formData.amount : 0 });
+                  }}
                 >
                   <option value="Petrol">Petrol</option>
                   <option value="Diesel">Diesel</option>
@@ -364,7 +399,7 @@ export const TravelExpensesPage: React.FC = () => {
               <Field label="Origin Location">
                 <Input
                   type="text"
-                  placeholder="e.g. Rajnagar Village"
+                  placeholder="Starting location"
                   value={formData.from_location}
                   onChange={e => setFormData({ ...formData, from_location: e.target.value })}
                 />
@@ -373,7 +408,7 @@ export const TravelExpensesPage: React.FC = () => {
               <Field label="Destination">
                 <Input
                   type="text"
-                  placeholder="e.g. Mayfair Lake Resort, Raipur"
+                  placeholder="Destination"
                   value={formData.to_location}
                   onChange={e => setFormData({ ...formData, to_location: e.target.value })}
                 />
@@ -420,7 +455,7 @@ export const TravelExpensesPage: React.FC = () => {
                       className="font-mono"
                     />
                   </Field>
-                  <Field label="Fuel Price (₹/litre)">
+                  <Field label={`Fuel Price (${formData.currency}/litre)`}>
                     <Input
                       type="number"
                       step="0.01"
@@ -434,11 +469,12 @@ export const TravelExpensesPage: React.FC = () => {
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Field label="Actual Amount (₹) *">
+              <Field label={`Actual Amount (${formData.currency}) *`}>
                 <Input
                   type="number"
                   step="0.01"
                   required
+                  min="0.01"
                   value={formData.amount}
                   onChange={e => setFormData({ ...formData, amount: Number(e.target.value) })}
                   className="font-mono text-base font-bold"
@@ -455,12 +491,13 @@ export const TravelExpensesPage: React.FC = () => {
                 </Select>
               </Field>
 
-              <Field label="Link Client (Optional)">
+              <Field label={formData.billing_treatment === 'Client_Billable' ? 'Link Client *' : 'Link Client (Optional)'}>
                 <Select
+                  required={formData.billing_treatment === 'Client_Billable'}
                   value={formData.client_id}
                   onChange={e => setFormData({ ...formData, client_id: e.target.value })}
                 >
-                  <option value="">-- No Client / General Business --</option>
+                  <option value="">{formData.billing_treatment === 'Client_Billable' ? '-- Choose Client --' : '-- No Client / General Business --'}</option>
                   {clients.map(c => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
@@ -473,7 +510,7 @@ export const TravelExpensesPage: React.FC = () => {
                   onChange={e => setFormData({ ...formData, project_id: e.target.value })}
                 >
                   <option value="">-- No Project --</option>
-                  {projects.map(p => (
+                  {projects.filter(p => !formData.client_id || p.client_id === formData.client_id).map(p => (
                     <option key={p.id} value={p.id}>{p.name}</option>
                   ))}
                 </Select>

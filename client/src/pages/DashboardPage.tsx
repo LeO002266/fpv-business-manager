@@ -152,7 +152,7 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
             <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-200 bg-white/10 px-2.5 py-1 rounded-full border border-white/10">
               Business overview
             </span>
-            <span className="text-xs text-slate-300">AeroShots FPV</span>
+            <span className="text-xs text-slate-300">Your business workspace</span>
           </div>
           <h2 id="dashboard-overview-title" className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
             Your business, at a glance

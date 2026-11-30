@@ -187,14 +187,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           <div className="flex items-center gap-3 p-2 rounded-lg bg-white border border-slate-200/80 shadow-xs">
             <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-700 font-bold text-xs">
-              ₹
+              <Camera className="w-4 h-4" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-slate-900 truncate">
-                AeroShots FPV
+                Workspace
               </p>
               <p className="text-[11px] text-slate-500 truncate">
-                Rajnagar / Durg
+                Business records
               </p>
             </div>
           </div>

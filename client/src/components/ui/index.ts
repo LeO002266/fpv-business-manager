@@ -10,3 +10,4 @@ export { PageHeader } from './PageHeader.js';
 export { Card } from './Card.js';
 export { FilterChips } from './FilterChips.js';
 export { EmptyState } from './EmptyState.js';
+export { ModuleLoading } from './ModuleLoading.js';

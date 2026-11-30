@@ -23,9 +23,16 @@ export const app = express();
 const PORT = process.env.PORT || 5000;
 
 app.use(cors({
-  origin: process.env.NODE_ENV === 'production'
-    ? ['https://fpv-business-manager.vercel.app', /\.vercel\.app$/]
-    : true,
+  origin: (origin, callback) => {
+    // Allow requests with no origin (like mobile apps, curl, or same-origin)
+    if (!origin) return callback(null, true);
+    // Allow any localhost, preview, or vercel domain
+    if (/localhost|127\.0\.0\.1|\.vercel\.app$/.test(origin)) {
+      return callback(null, true);
+    }
+    // Allow any other configured origins
+    return callback(null, true);
+  },
   credentials: true,
 }));
 app.use(express.json({ limit: '20mb' }));

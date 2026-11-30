@@ -22,13 +22,14 @@ export function generateInvoicePDF(invoiceData: any) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(20);
   doc.setTextColor(248, 250, 252);
-  doc.text(invoice.org_name || 'AeroShots FPV & Media Productions', margin, 45);
+  if (invoice.org_name) doc.text(invoice.org_name, margin, 45);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(148, 163, 184); // slate-400
-  doc.text(invoice.org_address || 'Rajnagar Base, Durg District, Chhattisgarh', margin, 62);
-  doc.text(`Phone: ${invoice.org_phone || '+91 98765 43210'} | Email: ${invoice.org_email || 'contact@aeroshotsfpv.com'}`, margin, 75);
+  const organizationContact = [invoice.org_phone, invoice.org_email].filter(Boolean).join(' | ');
+  if (invoice.org_address) doc.text(invoice.org_address, margin, 62);
+  if (organizationContact) doc.text(organizationContact, margin, 75);
   if (invoice.org_gstin) {
     doc.text(`GSTIN / Tax ID: ${invoice.org_gstin}`, margin, 88);
   }
@@ -70,7 +71,7 @@ export function generateInvoicePDF(invoiceData: any) {
   const contact = invoice.contact_person ? `Attn: ${invoice.contact_person}` : '';
   const addr = invoice.client_address ? `${invoice.client_address}, ${invoice.client_city || ''}` : '';
   doc.text(`${contact ? contact + ' | ' : ''}${invoice.client_phone || ''}`, margin + 15, billTop + 50);
-  doc.text(addr || 'Location: Chhattisgarh, India', margin + 15, billTop + 63);
+  if (addr) doc.text(addr, margin + 15, billTop + 63);
 
   // Right: Project Details
   doc.setFont('helvetica', 'bold');
@@ -81,7 +82,7 @@ export function generateInvoicePDF(invoiceData: any) {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(15, 23, 42);
-  doc.text(`Project: ${invoice.project_name || 'FPV Aerial Videography'}`, pageWidth / 2 + 10, billTop + 36);
+  if (invoice.project_name) doc.text(`Project: ${invoice.project_name}`, pageWidth / 2 + 10, billTop + 36);
   if (invoice.shoot_date) {
     doc.text(`Shoot Date: ${formatDate(invoice.shoot_date)}`, pageWidth / 2 + 10, billTop + 50);
   }
@@ -173,13 +174,14 @@ export function generateInvoicePDF(invoiceData: any) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(15, 23, 42);
-  doc.text('PAYMENT DETAILS & TERMS:', margin, finalY + 20);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text('UPI ID: aeroshots@upi | Bank Transfer: HDFC Bank A/C: 50200012345678', margin, finalY + 35);
-  doc.text('IFSC: HDFC0001234 | Account Name: AeroShots FPV Productions', margin, finalY + 48);
+  const paymentTerms = invoice.payment_terms || invoice.org_terms;
+  if (paymentTerms) {
+    doc.text('PAYMENT DETAILS & TERMS:', margin, finalY + 20);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.setTextColor(71, 85, 105);
+    doc.text(doc.splitTextToSize(paymentTerms, totalsX - margin - 20), margin, finalY + 35);
+  }
 
   if (invoice.notes) {
     doc.text(`Notes: ${invoice.notes}`, margin, finalY + 65, { maxWidth: totalsX - margin - 20 });
@@ -192,7 +194,7 @@ export function generateInvoicePDF(invoiceData: any) {
 
   doc.setFontSize(8);
   doc.setTextColor(148, 163, 184);
-  doc.text('Thank you for choosing AeroShots FPV! This is a system-generated electronic invoice.', margin, footerY);
+  doc.text('Thank you for your business. This is a system-generated electronic invoice.', margin, footerY);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);

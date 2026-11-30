@@ -11,7 +11,12 @@ teamRouter.get('/', async (req, res) => {
     const team = await db.query<any>(
       `SELECT tm.*,
               (SELECT COUNT(*) FROM project_members pm WHERE pm.team_member_id = tm.id) as project_count,
-              (SELECT COALESCE(SUM(pm.agreed_rate), 0) FROM project_members pm WHERE pm.team_member_id = tm.id) as total_earned
+              (SELECT COALESCE(SUM(pm.agreed_rate * CASE WHEN p.currency = o.currency_code THEN 1 ELSE COALESCE(cur.default_exchange_rate, 0) END), 0)
+               FROM project_members pm
+               JOIN projects p ON pm.project_id = p.id
+               JOIN organizations o ON p.organization_id = o.id
+               LEFT JOIN currencies cur ON cur.code = p.currency
+               WHERE pm.team_member_id = tm.id) as total_earned
        FROM team_members tm
        WHERE tm.organization_id = $1
        ORDER BY tm.name ASC`,

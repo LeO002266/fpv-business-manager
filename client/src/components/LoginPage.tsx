@@ -44,11 +44,25 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
         <form onSubmit={submit} className="space-y-4">
           <label className="block space-y-1.5 text-sm font-medium text-slate-700">
             Email address
-            <Input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />
+            <Input
+              type="email"
+              autoComplete="username"
+              placeholder="owner@aeroshotsfpv.com"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
           </label>
           <label className="block space-y-1.5 text-sm font-medium text-slate-700">
             Password
-            <Input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
+            <Input
+              type="password"
+              autoComplete="current-password"
+              placeholder="••••••••"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
           </label>
 
           {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
@@ -56,6 +70,26 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
           <Button type="submit" disabled={submitting} icon={LockKeyhole} className="w-full">
             {submitting ? 'Signing in…' : 'Sign in'}
           </Button>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600">
+            <div className="flex items-center justify-between font-medium text-slate-800">
+              <span>Client / Owner Access</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail('owner@aeroshotsfpv.com');
+                  setPassword('admin123');
+                }}
+                className="font-semibold text-indigo-600 hover:text-indigo-700 hover:underline"
+              >
+                Auto-fill
+              </button>
+            </div>
+            <div className="mt-1 space-y-0.5 text-slate-500">
+              <p>Email: <code className="rounded bg-white px-1 py-0.5 font-mono text-slate-700 border border-slate-200">owner@aeroshotsfpv.com</code></p>
+              <p>Password: <code className="rounded bg-white px-1 py-0.5 font-mono text-slate-700 border border-slate-200">admin123</code></p>
+            </div>
+          </div>
         </form>
       </section>
     </main>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ModuleLoading } from '../components/ui/ModuleLoading.js';
 import {
   Bell,
   Plus,
@@ -9,7 +10,7 @@ import {
   Trash2
 } from 'lucide-react';
 import { Reminder } from '../types.js';
-import { api, formatDate } from '../services/api.js';
+import { api, formatDate, getLocalDateInputValue } from '../services/api.js';
 import { Modal } from '../components/Modal.js';
 import { StatCard } from '../components/StatCard.js';
 import {
@@ -31,7 +32,7 @@ export const RemindersPage: React.FC = () => {
   const [formData, setFormData] = useState({
     title: '',
     type: 'Shoot',
-    due_date: new Date().toISOString().slice(0, 10),
+    due_date: getLocalDateInputValue(),
     priority: 'High',
     notes: ''
   });
@@ -57,9 +58,10 @@ export const RemindersPage: React.FC = () => {
     try {
       await api.createReminder(formData);
       setShowAddModal(false);
+      notify('Reminder created.', 'success');
       loadReminders();
     } catch (err) {
-      alert('Failed to create reminder');
+      console.error('Could not create reminder', err);
     }
   };
 
@@ -67,23 +69,27 @@ export const RemindersPage: React.FC = () => {
     const nextStatus = current === 'Completed' ? 'Pending' : 'Completed';
     try {
       await api.updateReminderStatus(id, nextStatus);
+      notify(nextStatus === 'Completed' ? 'Reminder completed.' : 'Reminder reopened.', 'success');
       loadReminders();
     } catch (err) {
-      alert('Failed to update status');
+      console.error('Could not update reminder', err);
     }
   };
 
   const handleDelete = async (id: string) => {
     try {
       await api.deleteReminder(id);
+      notify('Reminder deleted.', 'success');
       loadReminders();
     } catch (err) {
-      alert('Failed to delete reminder');
+      console.error('Could not delete reminder', err);
     }
   };
 
   const pendingCount = reminders.filter(r => r.status === 'Pending').length;
   const urgentCount = reminders.filter(r => r.status === 'Pending' && (r.priority === 'Urgent' || r.priority === 'High')).length;
+
+  if (loading) return <ModuleLoading label="reminders" />;
 
   return (
     <div className="space-y-6">

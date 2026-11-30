@@ -64,9 +64,11 @@ reportsRouter.get('/profit-loss', async (req, res) => {
     `, paramsExp);
 
     const team = await db.queryOne<any>(`
-      SELECT COALESCE(SUM(pm.agreed_rate), 0) as team_payouts
+      SELECT COALESCE(SUM(pm.agreed_rate * CASE WHEN p.currency = o.currency_code THEN 1 ELSE COALESCE(cur.default_exchange_rate, 0) END), 0) as team_payouts
       FROM project_members pm
       JOIN projects p ON pm.project_id = p.id
+      JOIN organizations o ON p.organization_id = o.id
+      LEFT JOIN currencies cur ON cur.code = p.currency
       WHERE p.organization_id = $1
     `, [orgId]);
 
@@ -118,7 +120,6 @@ reportsRouter.get('/client-profitability', async (req, res) => {
         id: c.id,
         name: c.name,
         company: c.company_name,
-        currency: c.preferred_currency,
         ...financials
       };
     }))).sort((a, b) => b.netProfit - a.netProfit);

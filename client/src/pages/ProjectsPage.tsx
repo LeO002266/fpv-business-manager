@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ModuleLoading } from '../components/ui/ModuleLoading.js';
 import {
   Film,
   Plus,
@@ -15,7 +16,8 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { Project, Client, TeamMember, Equipment } from '../types.js';
-import { api, formatCurrency, formatDate } from '../services/api.js';
+import { api, formatCurrency, formatDate, getBaseCurrency, getLocalDateInputValue } from '../services/api.js';
+import { notify } from '../services/notifications.js';
 import { Modal } from '../components/Modal.js';
 import { StatCard } from '../components/StatCard.js';
 import {
@@ -46,7 +48,7 @@ export const ProjectsPage: React.FC = () => {
     team_member_id: '',
     role: 'FPV Pilot',
     pay_type: 'Per-Day',
-    agreed_rate: 5000,
+    agreed_rate: 0,
     notes: ''
   });
 
@@ -55,17 +57,17 @@ export const ProjectsPage: React.FC = () => {
     name: '',
     category: 'Wedding Shoot',
     description: '',
-    shoot_date: new Date().toISOString().slice(0, 10),
+    shoot_date: getLocalDateInputValue(),
     start_time: '06:00',
     end_time: '18:00',
     location: '',
-    city: 'Raipur',
-    state: 'Chhattisgarh',
+    city: '',
+    state: '',
     country: 'India',
-    currency: 'INR',
-    quoted_amount: 50000,
-    agreed_amount: 50000,
-    advance_amount: 20000,
+    currency: getBaseCurrency(),
+    quoted_amount: 0,
+    agreed_amount: 0,
+    advance_amount: 0,
     status: 'Confirmed',
     notes: ''
   });
@@ -104,15 +106,16 @@ export const ProjectsPage: React.FC = () => {
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.client_id) {
-      alert('Please select a client');
+      notify('Select a client before creating a project.', 'error');
       return;
     }
     try {
       await api.createProject(formData);
       setShowAddModal(false);
+      notify('Project created.', 'success');
       loadData();
     } catch (err) {
-      alert('Failed to create project');
+      console.error('Could not create project', err);
     }
   };
 
@@ -122,10 +125,11 @@ export const ProjectsPage: React.FC = () => {
     try {
       await api.assignProjectMember(selectedProject.project.id, memberFormData);
       setShowAssignMemberModal(false);
+      notify('Crew member assigned.', 'success');
       openProjectDetail(selectedProject.project.id);
       loadData();
     } catch (err) {
-      alert('Failed to assign team member');
+      console.error('Could not assign team member', err);
     }
   };
 
@@ -137,6 +141,8 @@ export const ProjectsPage: React.FC = () => {
     const matchesStatus = statusFilter === 'All' || p.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
+
+  if (loading) return <ModuleLoading label="projects" />;
 
   return (
     <div className="space-y-6">
@@ -237,13 +243,13 @@ export const ProjectsPage: React.FC = () => {
                   <div>
                     <div className="text-[10px] font-medium text-slate-400 uppercase">Invoiced</div>
                     <div className="text-xs font-bold text-sky-400 font-mono mt-0.5">
-                      {formatCurrency(fin.invoicedAmount, proj.currency)}
+                      {formatCurrency(fin.invoicedAmount, fin.currency || proj.currency)}
                     </div>
                   </div>
                   <div>
                     <div className="text-[10px] font-medium text-slate-400 uppercase">Received</div>
                     <div className="text-xs font-bold text-emerald-400 font-mono mt-0.5">
-                      {formatCurrency(fin.receivedAmount, proj.currency)}
+                      {formatCurrency(fin.receivedAmount, fin.currency || proj.currency)}
                     </div>
                   </div>
                 </div>
@@ -252,7 +258,7 @@ export const ProjectsPage: React.FC = () => {
               {/* Action Bar */}
               <div className="mt-5 pt-3 border-t border-slate-200 flex items-center justify-between">
                 <span className="text-[11px] text-slate-400">
-                  Est. Profit: <span className="text-emerald-400 font-bold font-mono">{formatCurrency(fin.netProfit, proj.currency)}</span>
+                  Est. Profit: <span className="text-emerald-400 font-bold font-mono">{formatCurrency(fin.netProfit, fin.currency || proj.currency)}</span>
                 </span>
                 <button
                   onClick={() => openProjectDetail(proj.id)}
@@ -286,17 +292,17 @@ export const ProjectsPage: React.FC = () => {
               />
               <StatCard
                 label="Invoiced"
-                value={formatCurrency(selectedProject.financials.invoicedAmount, selectedProject.project.currency)}
+                value={formatCurrency(selectedProject.financials.invoicedAmount, selectedProject.financials.currency || selectedProject.project.currency)}
                 color="sky"
               />
               <StatCard
                 label="Cash Received"
-                value={formatCurrency(selectedProject.financials.receivedAmount, selectedProject.project.currency)}
+                value={formatCurrency(selectedProject.financials.receivedAmount, selectedProject.financials.currency || selectedProject.project.currency)}
                 color="emerald"
               />
               <StatCard
                 label="Net Project Profit"
-                value={formatCurrency(selectedProject.financials.netProfit, selectedProject.project.currency)}
+                value={formatCurrency(selectedProject.financials.netProfit, selectedProject.financials.currency || selectedProject.project.currency)}
                 subtitle={`${selectedProject.financials.profitMarginPercent}% Margin`}
                 color="emerald"
               />
@@ -452,13 +458,13 @@ export const ProjectsPage: React.FC = () => {
               <Field label="Location / Venue">
                 <Input
                   type="text"
-                  placeholder="e.g. Mayfair Lake Resort, Raipur"
+                  placeholder="Venue or location"
                   value={formData.location}
                   onChange={e => setFormData({ ...formData, location: e.target.value })}
                 />
               </Field>
 
-              <Field label="Agreed Service Fee (₹) *">
+              <Field label={`Agreed Service Fee (${formData.currency}) *`}>
                 <Input
                   type="number"
                   step="0.01"
@@ -554,7 +560,7 @@ export const ProjectsPage: React.FC = () => {
                 </Select>
               </Field>
 
-              <Field label="Agreed Rate (₹)">
+              <Field label={`Agreed Rate (${selectedProject.project.currency || getBaseCurrency()})`}>
                 <Input
                   type="number"
                   step="0.01"

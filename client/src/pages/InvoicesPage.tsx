@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ModuleLoading } from '../components/ui/ModuleLoading.js';
 import {
   Receipt,
   Plus,
@@ -13,7 +14,8 @@ import {
   Sparkles
 } from 'lucide-react';
 import { Invoice, Client, Project } from '../types.js';
-import { api, formatCurrency, formatDate } from '../services/api.js';
+import { api, formatCurrency, formatDate, getBaseCurrency, getCurrencies, getExchangeRate, getLocalDateInputValue } from '../services/api.js';
+import { notify } from '../services/notifications.js';
 import { Modal } from '../components/Modal.js';
 import { StatCard } from '../components/StatCard.js';
 import { generateInvoicePDF } from '../services/pdfGenerator.js';
@@ -35,6 +37,7 @@ import {
 } from '../components/ui/index.js';
 
 export const InvoicesPage: React.FC = () => {
+  const currencies = getCurrencies().length ? getCurrencies() : [{ code: getBaseCurrency(), name: 'Base currency' }];
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -49,7 +52,7 @@ export const InvoicesPage: React.FC = () => {
   // Payment form state
   const [paymentData, setPaymentData] = useState({
     amount: 0,
-    payment_date: new Date().toISOString().slice(0, 10),
+    payment_date: getLocalDateInputValue(),
     payment_method: 'UPI',
     reference_number: '',
     notes: ''
@@ -60,16 +63,16 @@ export const InvoicesPage: React.FC = () => {
     client_id: '',
     project_id: '',
     invoice_number: '',
-    issue_date: new Date().toISOString().slice(0, 10),
-    due_date: new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10),
-    service_description: 'Cinematic FPV Aerial Videography Shoot Package',
-    service_amount: 50000,
-    currency: 'INR',
+    issue_date: getLocalDateInputValue(),
+    due_date: getLocalDateInputValue(15),
+    service_description: '',
+    service_amount: 0,
+    currency: getBaseCurrency(),
     exchange_rate: 1.0,
-    tax_percent: 18.0,
+    tax_percent: 0,
     discount_amount: 0,
-    notes: 'Thank you for choosing AeroShots FPV! Balance payment due on final video delivery.',
-    payment_terms: 'UPI: aeroshots@upi | Bank Transfer: HDFC Bank A/C: 50200012345678'
+    notes: '',
+    payment_terms: ''
   });
 
   useEffect(() => {
@@ -96,7 +99,9 @@ export const InvoicesPage: React.FC = () => {
 
   // When client is selected in invoice modal, fetch their unbilled travel expenses
   const handleClientChange = async (clientId: string) => {
-    setFormData({ ...formData, client_id: clientId });
+    const client = clients.find(item => item.id === clientId);
+    const currency = client?.preferred_currency || getBaseCurrency();
+    setFormData({ ...formData, client_id: clientId, currency, exchange_rate: getExchangeRate(currency) });
     if (!clientId) {
       setUnbilledExpenses([]);
       setSelectedExpenseIds([]);
@@ -117,14 +122,22 @@ export const InvoicesPage: React.FC = () => {
       const detail = await api.getInvoiceDetail(invId);
       generateInvoicePDF(detail);
     } catch (err) {
-      alert('Failed to generate PDF');
+      notify('Could not generate the invoice PDF.', 'error');
     }
   };
 
   const handleCreateInvoice = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.client_id) {
-      alert('Please select a client');
+      notify('Select a client before creating an invoice.', 'error');
+      return;
+    }
+    if (!formData.service_description.trim() || Number(formData.service_amount) <= 0) {
+      notify('Add a service description and a fee greater than zero.', 'error');
+      return;
+    }
+    if (Number(formData.exchange_rate) <= 0) {
+      notify('No exchange rate is configured for this currency. Update it in Settings first.', 'error');
       return;
     }
 
@@ -144,9 +157,10 @@ export const InvoicesPage: React.FC = () => {
 
       await api.createInvoice(payload);
       setShowAddModal(false);
+      notify('Invoice created.', 'success');
       loadData();
     } catch (err) {
-      alert('Failed to create invoice');
+      console.error('Could not create invoice', err);
     }
   };
 
@@ -154,7 +168,7 @@ export const InvoicesPage: React.FC = () => {
     setSelectedInvoice(inv);
     setPaymentData({
       amount: inv.balance_due,
-      payment_date: new Date().toISOString().slice(0, 10),
+      payment_date: getLocalDateInputValue(),
       payment_method: 'UPI',
       reference_number: '',
       notes: `Payment for invoice ${inv.invoice_number}`
@@ -165,6 +179,10 @@ export const InvoicesPage: React.FC = () => {
   const handleRecordPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedInvoice) return;
+    if (Number(paymentData.amount) <= 0 || Number(paymentData.amount) > Number(selectedInvoice.balance_due)) {
+      notify('Payment must be greater than zero and no more than the invoice balance.', 'error');
+      return;
+    }
     try {
       await api.createPayment({
         client_id: selectedInvoice.client_id,
@@ -178,9 +196,10 @@ export const InvoicesPage: React.FC = () => {
         notes: paymentData.notes
       });
       setShowPaymentModal(false);
+      notify('Payment recorded against the invoice.', 'success');
       loadData();
     } catch (err) {
-      alert('Failed to record payment');
+      console.error('Could not record payment', err);
     }
   };
 
@@ -188,9 +207,10 @@ export const InvoicesPage: React.FC = () => {
     if (!confirm('Cancel this invoice? Attached billable travel expenses will be unlocked back to unbilled status.')) return;
     try {
       await api.cancelInvoice(invId);
+      notify('Invoice cancelled.', 'success');
       loadData();
     } catch (err) {
-      alert('Failed to cancel invoice');
+      console.error('Could not cancel invoice', err);
     }
   };
 
@@ -203,6 +223,8 @@ export const InvoicesPage: React.FC = () => {
     i.client_name?.toLowerCase().includes(search.toLowerCase()) ||
     i.project_name?.toLowerCase().includes(search.toLowerCase())
   );
+
+  if (loading) return <ModuleLoading label="invoices" />;
 
   return (
     <div className="space-y-6">
@@ -223,7 +245,7 @@ export const InvoicesPage: React.FC = () => {
               onClick={() => {
                 setFormData({
                   ...formData,
-                  invoice_number: `FPV-${new Date().getFullYear()}-${String(invoices.length + 1).padStart(3, '0')}`
+                  invoice_number: ''
                 });
                 setShowAddModal(true);
               }}
@@ -288,7 +310,7 @@ export const InvoicesPage: React.FC = () => {
                     <Td className="px-4 font-mono font-bold text-slate-800">{inv.invoice_number}</Td>
                     <Td className="px-4">
                       <div className="font-bold text-slate-900">{inv.client_name}</div>
-                      <div className="text-[11px] text-slate-400">{inv.project_name || 'General Videography'}</div>
+                      <div className="text-[11px] text-slate-400">{inv.project_name || 'No project linked'}</div>
                     </Td>
                     <Td className="px-4 text-slate-400 font-mono text-[11px]">
                       <div>{formatDate(inv.issue_date)}</div>
@@ -391,10 +413,10 @@ export const InvoicesPage: React.FC = () => {
                 </Select>
               </Field>
 
-              <Field label="Invoice Number *">
+              <Field label="Invoice Number (optional)">
                 <Input
                   type="text"
-                  required
+                  placeholder="Generated automatically if left blank"
                   value={formData.invoice_number}
                   onChange={e => setFormData({ ...formData, invoice_number: e.target.value })}
                   className="font-mono"
@@ -421,14 +443,22 @@ export const InvoicesPage: React.FC = () => {
               <Field label="Currency">
                 <Select
                   value={formData.currency}
-                  onChange={e => setFormData({ ...formData, currency: e.target.value })}
+                  onChange={e => setFormData({ ...formData, currency: e.target.value, exchange_rate: getExchangeRate(e.target.value) })}
                 >
-                  <option value="INR">INR (₹)</option>
-                  <option value="USD">USD ($)</option>
-                  <option value="AED">AED</option>
-                  <option value="EUR">EUR (€)</option>
-                  <option value="GBP">GBP (£)</option>
+                  {!currencies.some(currency => currency.code === formData.currency) && <option value={formData.currency}>{formData.currency} (selected)</option>}
+                  {currencies.map(currency => <option key={currency.code} value={currency.code}>{currency.code} - {currency.name}</option>)}
                 </Select>
+              </Field>
+
+              <Field label={`1 ${formData.currency} = ${getBaseCurrency()}`}>
+                <Input
+                  type="number"
+                  step="0.0001"
+                  min="0.0001"
+                  required
+                  value={formData.exchange_rate}
+                  onChange={e => setFormData({ ...formData, exchange_rate: Number(e.target.value) })}
+                />
               </Field>
             </div>
 
@@ -439,6 +469,7 @@ export const InvoicesPage: React.FC = () => {
                 <Field label="Service Description" className="sm:col-span-2">
                   <Input
                     type="text"
+                    required
                     value={formData.service_description}
                     onChange={e => setFormData({ ...formData, service_description: e.target.value })}
                   />
@@ -446,6 +477,8 @@ export const InvoicesPage: React.FC = () => {
                 <Field label={`Shoot Fee (${formData.currency})`}>
                   <Input
                     type="number"
+                    required
+                    min="0.01"
                     step="0.01"
                     value={formData.service_amount}
                     onChange={e => setFormData({ ...formData, service_amount: Number(e.target.value) })}

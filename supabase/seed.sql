@@ -32,5 +32,5 @@ ON CONFLICT (code) DO NOTHING;
 -- 3. Initial Owner Account
 INSERT INTO users (id, organization_id, name, email, password_hash, role, phone, is_active)
 VALUES 
-    ('user-owner-1', 'org-fpv-default', 'Mohit Sharma (Owner)', 'owner@aeroshotsfpv.com', '$2a$10$eE0m1H1G2B3A4C5D6E7F8.rT8b2Yv8O/q0G9l1K3.e9m8m7n6b5v4', 'Owner', '+91 98765 43210', TRUE)
+    ('user-owner-1', 'org-fpv-default', 'Mohit Sharma (Owner)', 'owner@aeroshotsfpv.com', '$2b$10$sqNLoRsc8obnx26/zwgtv.1AzFbZLIPV7XZvqH7FGhEfBS9t4roxy', 'Owner', '+91 98765 43210', TRUE)
 ON CONFLICT (id) DO NOTHING;

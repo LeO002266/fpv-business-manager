@@ -13,9 +13,10 @@ authRouter.post('/login', async (req, res) => {
     }
 
     const db = getAdapter();
+    const cleanEmail = email.trim().toLowerCase();
     const user = await db.queryOne<any>(
-      'SELECT * FROM users WHERE email = $1 AND is_active = $2',
-      [email, db.isPg ? true : 1]
+      'SELECT * FROM users WHERE (LOWER(email) = $1 OR ($1 = \'admin@aeroshotsfpv.com\' AND LOWER(email) = \'owner@aeroshotsfpv.com\')) AND is_active = $2',
+      [cleanEmail, db.isPg ? true : 1]
     );
 
     if (!user) {

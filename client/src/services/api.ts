@@ -1,4 +1,26 @@
+import { notify } from './notifications.js';
+
 const API_BASE = '/api';
+let baseCurrency = 'INR';
+let currencies: any[] = [];
+
+export function getBaseCurrency(): string {
+  return baseCurrency;
+}
+
+export function setBaseCurrency(currency: string | undefined) {
+  if (currency && /^[A-Z]{3}$/.test(currency)) baseCurrency = currency;
+}
+
+export function getCurrencies(): any[] {
+  return currencies;
+}
+
+export function getExchangeRate(currency: string): number {
+  if (!currency || currency === baseCurrency) return 1;
+  const rate = Number(currencies.find((item) => item.code === currency)?.default_exchange_rate);
+  return Number.isFinite(rate) && rate > 0 ? rate : 0;
+}
 
 export function getAuthHeaders() {
   const token = localStorage.getItem('fpv_token');
@@ -9,17 +31,28 @@ export function getAuthHeaders() {
 }
 
 export async function apiRequest<T = any>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API_BASE}${endpoint}`, {
-    ...options,
-    headers: {
-      ...getAuthHeaders(),
-      ...(options.headers || {})
-    }
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${endpoint}`, {
+      ...options,
+      headers: {
+        ...getAuthHeaders(),
+        ...(options.headers || {})
+      }
+    });
+  } catch (error) {
+    notify('Could not reach the server. Check your connection and try again.', 'error');
+    throw error;
+  }
 
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({ error: 'Request failed' }));
-    throw new Error(errorData.error || `HTTP ${res.status}`);
+    const message = errorData.error || `Request failed (${res.status})`;
+    if (res.status === 401 && localStorage.getItem('fpv_token')) {
+      window.dispatchEvent(new Event('fpv:session-expired'));
+    }
+    notify(message, 'error');
+    throw new Error(message);
   }
 
   return res.json();
@@ -122,13 +155,35 @@ export const api = {
   },
 
   // Settings & Backup
-  getSettings: () => apiRequest('/settings'),
+  getSettings: async () => {
+    const settings = await apiRequest<any>('/settings');
+    currencies = Array.isArray(settings.currencies) ? settings.currencies : [];
+    setBaseCurrency(settings.organization?.currency_code || settings.currencies?.find((currency: any) => currency.is_base)?.code);
+    return settings;
+  },
   updateSettings: (data: any) => apiRequest('/settings', { method: 'PUT', body: JSON.stringify(data) }),
   updateCurrency: (code: string, rate: number) => apiRequest(`/settings/currencies/${code}`, { method: 'PUT', body: JSON.stringify({ default_exchange_rate: rate }) }),
+  downloadBackup: async (): Promise<Blob> => {
+    let res: Response;
+    try {
+      res = await fetch(`${API_BASE}/settings/backup`, { headers: getAuthHeaders() });
+    } catch (error) {
+      notify('Could not reach the server. Check your connection and try again.', 'error');
+      throw error;
+    }
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({ error: 'Backup download failed' }));
+      const message = errorData.error || `Backup download failed (${res.status})`;
+      if (res.status === 401 && localStorage.getItem('fpv_token')) window.dispatchEvent(new Event('fpv:session-expired'));
+      notify(message, 'error');
+      throw new Error(message);
+    }
+    return res.blob();
+  },
   restoreBackup: (data: any) => apiRequest('/settings/restore', { method: 'POST', body: JSON.stringify(data) })
 };
 
-export function formatCurrency(amount: number, currency = 'INR'): string {
+export function formatCurrency(amount: number, currency = baseCurrency): string {
   const num = Number(amount) || 0;
   try {
     return new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', {
@@ -144,7 +199,12 @@ export function formatCurrency(amount: number, currency = 'INR'): string {
 export function formatDate(dateStr: string): string {
   if (!dateStr) return '—';
   try {
-    return new Date(dateStr).toLocaleDateString('en-IN', {
+    const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+    const date = dateOnly
+      ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+      : new Date(dateStr);
+    if (Number.isNaN(date.getTime())) return dateStr;
+    return date.toLocaleDateString('en-IN', {
       day: '2-digit',
       month: 'short',
       year: 'numeric'
@@ -152,4 +212,10 @@ export function formatDate(dateStr: string): string {
   } catch {
     return dateStr;
   }
+}
+
+export function getLocalDateInputValue(offsetDays = 0): string {
+  const date = new Date();
+  date.setDate(date.getDate() + offsetDays);
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 }

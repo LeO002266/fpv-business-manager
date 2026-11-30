@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ModuleLoading } from '../components/ui/ModuleLoading.js';
 import {
   TrendingDown,
   Plus,
@@ -11,7 +12,8 @@ import {
   DollarSign
 } from 'lucide-react';
 import { Expense, Project } from '../types.js';
-import { api, formatCurrency, formatDate } from '../services/api.js';
+import { api, formatCurrency, formatDate, getBaseCurrency, getLocalDateInputValue } from '../services/api.js';
+import { notify } from '../services/notifications.js';
 import { Modal } from '../components/Modal.js';
 import { StatCard } from '../components/StatCard.js';
 import {
@@ -40,15 +42,15 @@ export const BusinessExpensesPage: React.FC = () => {
   const [showAddModal, setShowAddModal] = useState(false);
 
   const [formData, setFormData] = useState<any>({
-    category: 'Battery Purchase',
-    expense_type: 'Equipment_Capital',
+    category: 'Miscellaneous',
+    expense_type: 'General_Business',
     description: '',
-    amount: 14500,
-    currency: 'INR',
+    amount: 0,
+    currency: getBaseCurrency(),
     exchange_rate: 1.0,
-    expense_date: new Date().toISOString().slice(0, 10),
+    expense_date: getLocalDateInputValue(),
     project_id: '',
-    vendor_name: 'Robu.in / QuadStore',
+    vendor_name: '',
     payment_method: 'Bank Transfer',
     billing_treatment: 'Business_Expense',
     notes: ''
@@ -80,9 +82,10 @@ export const BusinessExpensesPage: React.FC = () => {
     try {
       await api.createExpense(formData);
       setShowAddModal(false);
+      notify('Business expense saved.', 'success');
       loadData();
     } catch (err) {
-      alert('Failed to save expense');
+      console.error('Could not save expense', err);
     }
   };
 
@@ -95,6 +98,8 @@ export const BusinessExpensesPage: React.FC = () => {
     e.description.toLowerCase().includes(search.toLowerCase()) ||
     e.vendor_name?.toLowerCase().includes(search.toLowerCase())
   );
+
+  if (loading) return <ModuleLoading label="business expenses" />;
 
   return (
     <div className="space-y-6">
@@ -232,11 +237,12 @@ export const BusinessExpensesPage: React.FC = () => {
                 />
               </Field>
 
-              <Field label="Amount (₹) *">
+              <Field label={`Amount (${formData.currency}) *`}>
                 <Input
                   type="number"
                   step="0.01"
                   required
+                  min="0.01"
                   value={formData.amount}
                   onChange={e => setFormData({ ...formData, amount: Number(e.target.value) })}
                   className="font-mono text-base font-bold"

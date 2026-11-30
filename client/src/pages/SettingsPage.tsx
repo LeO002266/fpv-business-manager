@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ModuleLoading } from '../components/ui/ModuleLoading.js';
 import {
   Settings as SettingsIcon,
   Save,
@@ -9,22 +10,12 @@ import {
   CheckCircle2,
   AlertCircle
 } from 'lucide-react';
-import { api } from '../services/api.js';
+import { api, getBaseCurrency, getLocalDateInputValue } from '../services/api.js';
+import { notify } from '../services/notifications.js';
 import { Button, Field, Input, Textarea, PageHeader } from '../components/ui/index.js';
 
 export const SettingsPage: React.FC = () => {
-  const [org, setOrg] = useState<any>({
-    name: 'AeroShots FPV & Media Productions',
-    currency_code: 'INR',
-    fuel_price: 105.00,
-    default_mileage: 25.00,
-    base_city: 'Rajnagar Village',
-    address: 'Main Road, Rajnagar, Durg District, Chhattisgarh 491001',
-    phone: '+91 98765 43210',
-    email: 'contact@aeroshotsfpv.com',
-    gstin: '22AAAAA0000A1Z5',
-    terms_conditions: 'Payment due within 15 days of invoice date.'
-  });
+  const [org, setOrg] = useState<any>({});
 
   const [currencies, setCurrencies] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,7 +29,7 @@ export const SettingsPage: React.FC = () => {
     try {
       setLoading(true);
       const res = await api.getSettings();
-      if (res.organization) setOrg(res.organization);
+      setOrg(res.organization || {});
       if (res.currencies) setCurrencies(res.currencies);
     } catch (err) {
       console.error('Failed to load settings', err);
@@ -49,26 +40,46 @@ export const SettingsPage: React.FC = () => {
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!org.id) return;
     try {
       await api.updateSettings(org);
+      await loadSettings();
       setSavedSuccess(true);
+      notify('Business settings saved.', 'success');
       setTimeout(() => setSavedSuccess(false), 3000);
     } catch (err) {
-      alert('Failed to save settings');
+      console.error('Could not save settings', err);
     }
   };
 
   const handleRateChange = async (code: string, newRate: number) => {
+    if (!Number.isFinite(newRate) || newRate <= 0) {
+      notify('Enter an exchange rate greater than zero.', 'error');
+      return;
+    }
     try {
       await api.updateCurrency(code, newRate);
       loadSettings();
+      notify('Exchange rate saved.', 'success');
     } catch (err) {
-      alert('Failed to update exchange rate');
+      console.error('Could not update exchange rate', err);
     }
   };
 
-  const handleDownloadBackup = () => {
-    window.open('/api/settings/backup', '_blank');
+  const handleDownloadBackup = async () => {
+    try {
+      const blob = await api.downloadBackup();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `fpv-backup-${getLocalDateInputValue()}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      // The API request displays an error notification.
+    }
   };
 
   const handleFileRestore = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -80,14 +91,16 @@ export const SettingsPage: React.FC = () => {
       try {
         const json = JSON.parse(reader.result as string);
         const res = await api.restoreBackup(json);
-        alert(res.message || 'Backup successfully restored!');
+        notify(res.message || 'Legacy records imported.', 'success');
         window.location.reload();
       } catch (err) {
-        alert('Invalid JSON backup file or restore failed');
+        notify(err instanceof Error ? err.message : 'Could not import this backup file.', 'error');
       }
     };
     reader.readAsText(file);
   };
+
+  if (loading) return <ModuleLoading label="settings" />;
 
   return (
     <div className="space-y-6">
@@ -98,9 +111,15 @@ export const SettingsPage: React.FC = () => {
       />
 
       {savedSuccess && (
-        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold flex items-center gap-2">
+        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4" />
-          <span>Settings successfully updated and persisted to Supabase PostgreSQL!</span>
+          <span>Settings successfully updated.</span>
+        </div>
+      )}
+
+      {!loading && !org.id && (
+        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          No organization settings were returned for this account. Saving is disabled until the workspace is configured.
         </div>
       )}
 
@@ -117,7 +136,7 @@ export const SettingsPage: React.FC = () => {
               <Field label="Business / Production Brand Name">
                 <Input
                   type="text"
-                  value={org.name}
+                  value={org.name || ''}
                   onChange={e => setOrg({ ...org, name: e.target.value })}
                 />
               </Field>
@@ -125,16 +144,16 @@ export const SettingsPage: React.FC = () => {
               <Field label="Base Origin Location (Editable)">
                 <Input
                   type="text"
-                  value={org.base_city}
+                  value={org.base_city || ''}
                   onChange={e => setOrg({ ...org, base_city: e.target.value })}
                 />
               </Field>
 
-              <Field label="Default Fuel Price (₹ / Litre)">
+              <Field label={'Default Fuel Price (' + (org.currency_code || getBaseCurrency()) + ' / Litre)'}>
                 <Input
                   type="number"
                   step="0.01"
-                  value={org.fuel_price}
+                  value={org.fuel_price ?? ''}
                   onChange={e => setOrg({ ...org, fuel_price: Number(e.target.value) })}
                   className="font-mono"
                 />
@@ -144,7 +163,7 @@ export const SettingsPage: React.FC = () => {
                 <Input
                   type="number"
                   step="0.1"
-                  value={org.default_mileage}
+                  value={org.default_mileage ?? ''}
                   onChange={e => setOrg({ ...org, default_mileage: Number(e.target.value) })}
                   className="font-mono"
                 />
@@ -153,7 +172,7 @@ export const SettingsPage: React.FC = () => {
               <Field label="Phone / WhatsApp">
                 <Input
                   type="text"
-                  value={org.phone}
+                  value={org.phone || ''}
                   onChange={e => setOrg({ ...org, phone: e.target.value })}
                 />
               </Field>
@@ -161,7 +180,7 @@ export const SettingsPage: React.FC = () => {
               <Field label="Official Email">
                 <Input
                   type="email"
-                  value={org.email}
+                  value={org.email || ''}
                   onChange={e => setOrg({ ...org, email: e.target.value })}
                 />
               </Field>
@@ -169,7 +188,7 @@ export const SettingsPage: React.FC = () => {
               <Field label="GSTIN / Tax Registration Number" className="sm:col-span-2">
                 <Input
                   type="text"
-                  value={org.gstin}
+                  value={org.gstin || ''}
                   onChange={e => setOrg({ ...org, gstin: e.target.value })}
                   className="font-mono"
                 />
@@ -178,14 +197,14 @@ export const SettingsPage: React.FC = () => {
               <Field label="Registered Business Address" className="sm:col-span-2">
                 <Textarea
                   rows={2}
-                  value={org.address}
+                  value={org.address || ''}
                   onChange={e => setOrg({ ...org, address: e.target.value })}
                 />
               </Field>
             </div>
 
             <div className="flex justify-end pt-3 border-t border-slate-200">
-              <Button type="submit" icon={Save}>
+              <Button type="submit" icon={Save} disabled={loading || !org.id}>
                 Save Business Settings
               </Button>
             </div>
@@ -200,7 +219,7 @@ export const SettingsPage: React.FC = () => {
               <Coins className="w-4 h-4 text-indigo-600" />
               <span>Multi-Currency Rates</span>
             </div>
-            <p className="text-xs text-slate-500 mb-3">Base currency: <b className="text-indigo-600 font-bold">INR (₹)</b>. Rates locked per transaction.</p>
+            <p className="text-xs text-slate-500 mb-3">Base currency: <b className="text-indigo-600 font-bold">{org.currency_code || currencies.find(c => c.is_base)?.code || '—'}</b>. Rates are saved with each transaction.</p>
 
             <div className="space-y-2.5">
               {currencies.map(c => (
@@ -213,7 +232,7 @@ export const SettingsPage: React.FC = () => {
                     <span className="text-[10px] text-indigo-600 font-bold font-mono">1.00 (BASE)</span>
                   ) : (
                     <div className="flex items-center gap-1.5 font-mono">
-                      <span className="text-slate-500 text-[10px]">1 {c.code} = ₹</span>
+                      <span className="text-slate-500 text-[10px]">1 {c.code} = {org.currency_code || 'base currency'}</span>
                       <input
                         type="number"
                         step="0.01"
@@ -232,7 +251,7 @@ export const SettingsPage: React.FC = () => {
           <div className="bg-white border border-slate-200/90 rounded-xl shadow-xs p-5 space-y-3 text-xs">
             <h3 className="font-bold text-slate-900 text-sm">Data Backup & Migration</h3>
             <p className="text-slate-500">
-              Download complete database snapshots or import legacy prototype backups.
+              Download a snapshot of this workspace or import an older prototype JSON file.
             </p>
 
             <div className="space-y-2 pt-1">
@@ -247,7 +266,7 @@ export const SettingsPage: React.FC = () => {
 
               <label className="w-full flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-medium py-2 px-3 rounded-lg cursor-pointer transition-colors shadow-xs">
                 <Upload className="w-4 h-4 text-indigo-600" />
-                <span>Restore JSON / Legacy Prototype</span>
+                <span>Import Legacy JSON</span>
                 <input
                   type="file"
                   accept=".json,application/json"

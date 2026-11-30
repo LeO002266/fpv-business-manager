@@ -312,7 +312,7 @@ export const ProductTourModal: React.FC<ProductTourModalProps> = ({
                   How the app works out your numbers
                 </h4>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  See how invoice totals, payments, fuel estimates, profit, and cash flow are worked out, with simple examples for each.
+                  These sample figures explain the formulas only. Dashboard totals and reports use records saved in your workspace.
                 </p>
               </div>
 

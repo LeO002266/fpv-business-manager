@@ -1,3 +1,5 @@
+import { getBaseCurrency } from '../../services/api.js';
+
 export const CHART_COLORS = {
   revenue: '#34d399',
   expenses: '#fb7185',
@@ -36,11 +38,16 @@ export function formatMonth(m: string): string {
   return name;
 }
 
-/** Compact Indian currency for axis ticks: ₹1.2L / ₹34k / ₹450 */
+/** Compact axis labels use the workspace's configured base currency. */
 export function formatCompact(v: number): string {
-  const n = Math.abs(v);
-  if (n >= 10000000) return `₹${(v / 10000000).toFixed(1)}Cr`;
-  if (n >= 100000) return `₹${(v / 100000).toFixed(1)}L`;
-  if (n >= 1000) return `₹${(v / 1000).toFixed(0)}k`;
-  return `₹${v}`;
+  try {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: getBaseCurrency(),
+      notation: 'compact',
+      maximumFractionDigits: 1,
+    }).format(v);
+  } catch {
+    return `${getBaseCurrency()} ${v}`;
+  }
 }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ModuleLoading } from '../components/ui/ModuleLoading.js';
 import {
   Cpu,
   Plus,
@@ -13,7 +14,8 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { Equipment } from '../types.js';
-import { api, formatCurrency, formatDate } from '../services/api.js';
+import { api, formatCurrency, formatDate, getBaseCurrency, getLocalDateInputValue } from '../services/api.js';
+import { notify } from '../services/notifications.js';
 import { Modal } from '../components/Modal.js';
 import { StatCard } from '../components/StatCard.js';
 import {
@@ -40,23 +42,23 @@ export const EquipmentPage: React.FC = () => {
   const [formData, setFormData] = useState<any>({
     name: '',
     category: 'FPV Drone',
-    brand: 'iFlight',
-    model: 'Nazgul Evoque F5',
+    brand: '',
+    model: '',
     serial_number: '',
-    purchase_date: new Date().toISOString().slice(0, 10),
-    purchase_cost: 35000,
-    currency: 'INR',
+    purchase_date: getLocalDateInputValue(),
+    purchase_cost: 0,
+    currency: getBaseCurrency(),
     warranty_expiry: '',
     condition: 'Good',
     notes: ''
   });
 
   const [maintenanceData, setMaintenanceData] = useState<any>({
-    service_date: new Date().toISOString().slice(0, 10),
-    service_type: 'Motor & Prop Replacement',
-    cost: 4500,
-    performed_by: 'Self / Pilot',
-    description: 'Replaced rear bell housing and motor 4 after high-speed gravel branch encounter.',
+    service_date: getLocalDateInputValue(),
+    service_type: '',
+    cost: 0,
+    performed_by: '',
+    description: '',
     next_service_due: ''
   });
 
@@ -90,9 +92,10 @@ export const EquipmentPage: React.FC = () => {
     try {
       await api.createEquipment(formData);
       setShowAddModal(false);
+      notify('Equipment added.', 'success');
       loadEquipment();
     } catch (err) {
-      alert('Failed to add equipment');
+      console.error('Could not add equipment', err);
     }
   };
 
@@ -102,14 +105,15 @@ export const EquipmentPage: React.FC = () => {
     try {
       await api.logMaintenance(selectedEquipment.equipment.id, maintenanceData);
       setShowMaintenanceModal(false);
+      notify('Maintenance record saved.', 'success');
       openEquipmentDetail(selectedEquipment.equipment.id);
       loadEquipment();
     } catch (err) {
-      alert('Failed to log maintenance');
+      console.error('Could not log maintenance', err);
     }
   };
 
-  const totalAssetValue = equipment.reduce((t, eq) => t + Number(eq.purchase_cost), 0);
+  const totalAssetValue = equipment.reduce((t, eq) => t + Number(eq.purchase_cost) * Number(eq.exchange_rate || 1), 0);
   const activeDrones = equipment.filter(eq => eq.category === 'FPV Drone').length;
   const underMaintenance = equipment.filter(eq => eq.condition === 'Needs Repair').length;
 
@@ -119,6 +123,8 @@ export const EquipmentPage: React.FC = () => {
     eq.brand.toLowerCase().includes(search.toLowerCase()) ||
     eq.asset_tag?.toLowerCase().includes(search.toLowerCase())
   );
+
+  if (loading) return <ModuleLoading label="equipment" />;
 
   return (
     <div className="space-y-6">
@@ -247,7 +253,7 @@ export const EquipmentPage: React.FC = () => {
               </div>
               <div>
                 <span className="text-slate-400">Purchase Cost:</span>
-                <div className="font-mono font-bold text-emerald-400 text-sm">{formatCurrency(selectedEquipment.equipment.purchase_cost)}</div>
+                <div className="font-mono font-bold text-emerald-400 text-sm">{formatCurrency(selectedEquipment.equipment.purchase_cost, selectedEquipment.equipment.currency)}</div>
               </div>
             </div>
 
@@ -343,7 +349,7 @@ export const EquipmentPage: React.FC = () => {
                 />
               </Field>
 
-              <Field label="Purchase Cost (₹) *">
+              <Field label={`Purchase Cost (${formData.currency}) *`}>
                 <Input
                   type="number"
                   step="0.01"
@@ -400,7 +406,7 @@ export const EquipmentPage: React.FC = () => {
             </Field>
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Repair Cost (₹) *">
+              <Field label={`Repair Cost (${selectedEquipment.equipment.currency || getBaseCurrency()}) *`}>
                 <Input
                   type="number"
                   step="0.01"

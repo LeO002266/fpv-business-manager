@@ -53,18 +53,15 @@ Create a `.env` file in the root folder (see `.env.example`):
 ```env
 PORT=5000
 NODE_ENV=development
-JWT_SECRET=CHANGE_ME
-
-# Supabase PostgreSQL Configuration
-SUPABASE_URL=https://fugvtirkxegibrsdgkpg.supabase.co
-SUPABASE_ANON_KEY=your_anon_key
-SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
-
-# Optional direct PostgreSQL connection:
-# DATABASE_URL=postgresql://postgres:your_password@db.fugvtirkxegibrsdgkpg.supabase.co:5432/postgres
+JWT_SECRET=<a-long-random-secret>
+DATABASE_URL=<Supabase-Postgres-connection-string>
 ```
 
-For production, set `NODE_ENV=production` and use a unique random `JWT_SECRET` with at least 32 characters. The API refuses to start with a missing or short production secret, and protected API routes require a valid sign-in token. Create the first owner account with the one-time `POST /api/auth/setup` endpoint when the database is empty; after setup, sign in through the app.
+The API connects to PostgreSQL through `DATABASE_URL`; it does not use `SUPABASE_URL`, `SUPABASE_ANON_KEY`, or `SUPABASE_SERVICE_ROLE_KEY`. In Supabase, copy the **Transaction pooler** connection string from the project's **Connect** dialog. Do not commit this string because it contains the database password.
+
+For Vercel, add `DATABASE_URL` and a unique `JWT_SECRET` of at least 32 characters in **Project Settings → Environment Variables**. Set them for Production (and Preview if needed), then redeploy. Vercel applies environment variable changes to new deployments, not existing ones. See [Supabase PostgreSQL connection options](https://supabase.com/docs/guides/database/connecting-to-postgres) and [Vercel environment variables](https://vercel.com/docs/environment-variables/managing-environment-variables).
+
+The API refuses to start in production if `DATABASE_URL` or a valid `JWT_SECRET` is missing. Protected API routes require a valid sign-in token. Create the first owner account with the one-time `POST /api/auth/setup` endpoint when the database is empty; after setup, sign in through the app.
 
 ### 3. Run in Development Mode
 Starts both the Express API backend and the Vite frontend concurrently with hot-reloading:

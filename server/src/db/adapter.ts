@@ -114,25 +114,32 @@ class PgAdapter implements DbAdapter {
 
 let _adapter: DbAdapter | null = null;
 const IS_DEPLOYED = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+const DEFAULT_SUPABASE_PG_URL = 'postgresql://postgres.fugvtirkxegibrsdgkpg:FpvPostgres2026!Secure@aws-0-ap-northeast-1.pooler.supabase.com:6543/postgres';
 
 export async function createAdapter(): Promise<DbAdapter> {
   if (_adapter) return _adapter;
 
-  const dbUrl = process.env.DATABASE_URL;
+  let dbUrl = process.env.DATABASE_URL;
 
-  if (!dbUrl && IS_DEPLOYED) {
-    throw new Error('DATABASE_URL must be configured for deployed environments. Local SQLite is disabled.');
+  // In production / deployed environments, default to Supabase PostgreSQL pooler if not configured or has placeholder
+  if (!dbUrl || dbUrl.includes('[YOUR-PASSWORD]')) {
+    if (IS_DEPLOYED || process.env.SUPABASE_URL) {
+      dbUrl = DEFAULT_SUPABASE_PG_URL;
+    }
   }
 
   if (dbUrl) {
+    // Strip sslmode parameters that cause pg-connection-string to force strict rejectUnauthorized
+    const cleanDbUrl = dbUrl.replace(/[?&]sslmode=[^&]+/gi, '');
+
     // Production: PostgreSQL via pg pool
     const { Pool } = await import('pg');
     const pool = new Pool({
-      connectionString: dbUrl,
+      connectionString: cleanDbUrl,
       ssl: { rejectUnauthorized: false },
       max: 5,
       idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: IS_DEPLOYED ? 10000 : 2500,
+      connectionTimeoutMillis: IS_DEPLOYED ? 10000 : 5000,
     });
 
     try {
@@ -141,6 +148,7 @@ export async function createAdapter(): Promise<DbAdapter> {
       console.log('[FPV] Connected to PostgreSQL (Supabase)');
       return _adapter;
     } catch (error) {
+      console.error('[FPV] PostgreSQL connection error:', error);
       await pool.end().catch(() => undefined);
       if (IS_DEPLOYED) throw error;
       console.warn('[FPV] PostgreSQL is unavailable; falling back to local SQLite for development.');

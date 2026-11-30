@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ModuleLoading } from '../components/ui/ModuleLoading.js';
 import {
   Wallet,
   Receipt,
@@ -52,6 +53,8 @@ export const AccountsPage: React.FC = () => {
   };
 
   const { financials = {} } = data || {};
+
+  if (loading) return <ModuleLoading label="accounts" />;
 
   return (
     <div className="space-y-6">

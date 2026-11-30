@@ -115,7 +115,9 @@ invoicesRouter.post('/', async (req, res) => {
             expense_id: exp.id,
             description: `${exp.category} Travel Reimbursement: ${exp.from_location || 'Base'} to ${exp.to_location || 'Location'}`,
             quantity: 1,
-            unit_price: exp.amount,
+            // Keep the reimbursed value equal to the original base-currency expense
+            // when an invoice is issued in another currency.
+            unit_price: Number(exp.base_amount || exp.amount) / (Number(exchange_rate) || 1),
             item_type: 'Travel_Reimbursement',
           });
         }

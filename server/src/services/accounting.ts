@@ -7,6 +7,7 @@ import type { DbAdapter } from '../db/adapter.js';
 
 export interface ClientFinancials {
   clientId: string;
+  currency: string;
   totalBilled: number;
   totalReceived: number;
   pendingReceivables: number;
@@ -25,6 +26,7 @@ export interface ClientFinancials {
 
 export interface ProjectFinancials {
   projectId: string;
+  currency: string;
   agreedAmount: number;
   invoicedAmount: number;
   receivedAmount: number;
@@ -44,7 +46,12 @@ export class AccountingService {
   constructor(private db: DbAdapter) {}
 
   async getClientFinancials(clientId: string): Promise<ClientFinancials> {
-    const [invRow, expRow, teamRow, projCounts] = await Promise.all([
+    const [clientRow, invRow, expRow, teamRow, projCounts] = await Promise.all([
+      this.db.queryOne<any>(`
+        SELECT o.currency_code
+        FROM clients c JOIN organizations o ON c.organization_id = o.id
+        WHERE c.id = $1
+      `, [clientId]),
       this.db.queryOne<any>(`
         SELECT
           COALESCE(SUM(total_amount * exchange_rate), 0) as total_billed,
@@ -65,9 +72,11 @@ export class AccountingService {
       `, [clientId]),
 
       this.db.queryOne<any>(`
-        SELECT COALESCE(SUM(pm.agreed_rate), 0) as team_costs
+        SELECT COALESCE(SUM(pm.agreed_rate * CASE WHEN p.currency = o.currency_code THEN 1 ELSE COALESCE(cur.default_exchange_rate, 0) END), 0) as team_costs
         FROM project_members pm
         JOIN projects p ON pm.project_id = p.id
+        JOIN organizations o ON p.organization_id = o.id
+        LEFT JOIN currencies cur ON cur.code = p.currency
         WHERE p.client_id = $1
       `, [clientId]),
 
@@ -96,6 +105,7 @@ export class AccountingService {
 
     return {
       clientId,
+      currency: clientRow?.currency_code || 'INR',
       totalBilled: Math.round(totalBilled * 100) / 100,
       totalReceived: Math.round(totalReceived * 100) / 100,
       pendingReceivables: Math.round(pendingReceivables * 100) / 100,
@@ -115,23 +125,29 @@ export class AccountingService {
 
   async getProjectFinancials(projectId: string): Promise<ProjectFinancials> {
     const proj = await this.db.queryOne<any>(
-      'SELECT agreed_amount, currency FROM projects WHERE id = $1',
+      `SELECT p.agreed_amount, p.currency, o.currency_code as base_currency,
+              CASE WHEN p.currency = o.currency_code THEN 1 ELSE COALESCE(cur.default_exchange_rate, 0) END as project_exchange_rate
+       FROM projects p
+       JOIN organizations o ON p.organization_id = o.id
+       LEFT JOIN currencies cur ON cur.code = p.currency
+       WHERE p.id = $1`,
       [projectId]
     );
-    const agreedAmount = Number(proj?.agreed_amount || 0);
+    const projectRate = Number(proj?.project_exchange_rate) || 0;
+    const agreedAmount = Number(proj?.agreed_amount || 0) * projectRate;
 
     const [invRow, payRow, expRow, teamRow] = await Promise.all([
       this.db.queryOne<any>(`
         SELECT
-          COALESCE(SUM(total_amount), 0) as invoiced_amount,
-          COALESCE(SUM(amount_paid), 0) as received_amount,
-          COALESCE(SUM(balance_due), 0) as pending_amount
+          COALESCE(SUM(total_amount * exchange_rate), 0) as invoiced_amount,
+          COALESCE(SUM(amount_paid * exchange_rate), 0) as received_amount,
+          COALESCE(SUM(balance_due * exchange_rate), 0) as pending_amount
         FROM invoices
         WHERE project_id = $1 AND status != 'Cancelled'
       `, [projectId]),
 
       this.db.queryOne<any>(`
-        SELECT COALESCE(SUM(pa.amount_allocated), 0) as actual_received
+        SELECT COALESCE(SUM(pa.amount_allocated * i.exchange_rate), 0) as actual_received
         FROM payment_allocations pa
         JOIN invoices i ON pa.invoice_id = i.id
         WHERE i.project_id = $1
@@ -148,9 +164,12 @@ export class AccountingService {
       `, [projectId]),
 
       this.db.queryOne<any>(`
-        SELECT COALESCE(SUM(agreed_rate), 0) as team_costs
-        FROM project_members
-        WHERE project_id = $1
+        SELECT COALESCE(SUM(pm.agreed_rate * CASE WHEN p.currency = o.currency_code THEN 1 ELSE COALESCE(cur.default_exchange_rate, 0) END), 0) as team_costs
+        FROM project_members pm
+        JOIN projects p ON pm.project_id = p.id
+        JOIN organizations o ON p.organization_id = o.id
+        LEFT JOIN currencies cur ON cur.code = p.currency
+        WHERE pm.project_id = $1
       `, [projectId]),
     ]);
 
@@ -170,6 +189,7 @@ export class AccountingService {
 
     return {
       projectId,
+      currency: proj?.base_currency || 'INR',
       agreedAmount: Math.round(agreedAmount * 100) / 100,
       invoicedAmount: Math.round(invoicedAmount * 100) / 100,
       receivedAmount: Math.round(receivedAmount * 100) / 100,
@@ -238,9 +258,11 @@ export class AccountingService {
       `, paramsExpBase),
 
       db.queryOne<any>(`
-        SELECT COALESCE(SUM(pm.agreed_rate), 0) as team_costs
+        SELECT COALESCE(SUM(pm.agreed_rate * CASE WHEN p.currency = o.currency_code THEN 1 ELSE COALESCE(cur.default_exchange_rate, 0) END), 0) as team_costs
         FROM project_members pm
         JOIN projects p ON pm.project_id = p.id
+        JOIN organizations o ON p.organization_id = o.id
+        LEFT JOIN currencies cur ON cur.code = p.currency
         WHERE p.organization_id = ${ph(1)} ${dateFilterProjects}
       `, paramsProjectBase),
 
@@ -316,14 +338,18 @@ export class AccountingService {
 
     const monthlyTeamCosts = await db.query<any>(
       isPg
-        ? `SELECT to_char(p.shoot_date, 'YYYY-MM') as month, SUM(pm.agreed_rate) as team_costs
+        ? `SELECT to_char(p.shoot_date, 'YYYY-MM') as month, SUM(pm.agreed_rate * CASE WHEN p.currency = o.currency_code THEN 1 ELSE COALESCE(cur.default_exchange_rate, 0) END) as team_costs
            FROM project_members pm
            JOIN projects p ON pm.project_id = p.id
+           JOIN organizations o ON p.organization_id = o.id
+           LEFT JOIN currencies cur ON cur.code = p.currency
            WHERE p.organization_id = $1
            GROUP BY to_char(p.shoot_date, 'YYYY-MM') ORDER BY month DESC LIMIT 6`
-        : `SELECT strftime('%Y-%m', p.shoot_date) as month, SUM(pm.agreed_rate) as team_costs
+        : `SELECT strftime('%Y-%m', p.shoot_date) as month, SUM(pm.agreed_rate * CASE WHEN p.currency = o.currency_code THEN 1 ELSE COALESCE(cur.default_exchange_rate, 0) END) as team_costs
            FROM project_members pm
            JOIN projects p ON pm.project_id = p.id
+           JOIN organizations o ON p.organization_id = o.id
+           LEFT JOIN currencies cur ON cur.code = p.currency
            WHERE p.organization_id = ?
            GROUP BY strftime('%Y-%m', p.shoot_date) ORDER BY month DESC LIMIT 6`,
       [orgId]

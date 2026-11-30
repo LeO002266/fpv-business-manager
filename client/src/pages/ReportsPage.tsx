@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ModuleLoading } from '../components/ui/ModuleLoading.js';
 import {
   BarChart3,
   Download,
@@ -10,7 +11,7 @@ import {
   MapPin,
   CheckCircle2
 } from 'lucide-react';
-import { api, formatCurrency, formatDate } from '../services/api.js';
+import { api, formatCurrency, formatDate, getBaseCurrency, getLocalDateInputValue } from '../services/api.js';
 import { StatCard } from '../components/StatCard.js';
 import {
   Button,
@@ -61,19 +62,25 @@ export const ReportsPage: React.FC = () => {
   };
 
   const exportCSV = (filename: string, headers: string[], rows: (string | number)[][]) => {
-    const csvContent = [
-      headers.join(','),
-      ...rows.map(row => row.map(val => `"${String(val).replace(/"/g, '""')}"`).join(','))
+    const csvCell = (value: string | number) => {
+      const text = String(value ?? '');
+      const safeText = typeof value === 'string' && /^\s*[=+\-@]/.test(text) ? `'${text}` : text;
+      return `"${safeText.replace(/"/g, '""')}"`;
+    };
+    const csvContent = '\uFEFF' + [
+      headers.map(csvCell).join(','),
+      ...rows.map(row => row.map(csvCell).join(','))
     ].join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `${filename}-${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `${filename}-${getLocalDateInputValue()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleExportCurrent = () => {
@@ -90,7 +97,7 @@ export const ReportsPage: React.FC = () => {
       ]);
       exportCSV('fpv-project-profitability', headers, rows);
     } else if (reportType === 'pnl' && pnlData) {
-      const headers = ['Line Item', 'Amount (INR)'];
+      const headers = ['Line Item', `Amount (${getBaseCurrency()})`];
       const rows = [
         ['Total Invoiced Revenue', pnlData.revenue?.totalInvoiced || 0],
         ['Service Revenue', pnlData.revenue?.serviceRevenue || 0],
@@ -103,6 +110,8 @@ export const ReportsPage: React.FC = () => {
       exportCSV('fpv-profit-and-loss-statement', headers, rows);
     }
   };
+
+  if (loading) return <ModuleLoading label="reports" />;
 
   return (
     <div className="space-y-6">

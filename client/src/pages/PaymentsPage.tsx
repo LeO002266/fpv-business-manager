@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ModuleLoading } from '../components/ui/ModuleLoading.js';
 import {
   CreditCard,
   Plus,
@@ -10,7 +11,8 @@ import {
   ArrowUpRight
 } from 'lucide-react';
 import { Payment, Client, Invoice } from '../types.js';
-import { api, formatCurrency, formatDate } from '../services/api.js';
+import { api, formatCurrency, formatDate, getBaseCurrency, getExchangeRate, getLocalDateInputValue } from '../services/api.js';
+import { notify } from '../services/notifications.js';
 import { Modal } from '../components/Modal.js';
 import { StatCard } from '../components/StatCard.js';
 import {
@@ -40,11 +42,11 @@ export const PaymentsPage: React.FC = () => {
   const [formData, setFormData] = useState<any>({
     client_id: '',
     invoice_id: '',
-    amount: 10000,
-    payment_date: new Date().toISOString().slice(0, 10),
+    amount: 0,
+    payment_date: getLocalDateInputValue(),
     payment_method: 'UPI',
     reference_number: '',
-    currency: 'INR',
+    currency: getBaseCurrency(),
     exchange_rate: 1.0,
     notes: ''
   });
@@ -74,15 +76,25 @@ export const PaymentsPage: React.FC = () => {
   const handleCreatePayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.client_id || Number(formData.amount) <= 0) {
-      alert('Please select a client and valid amount');
+      notify('Choose a client and enter a payment amount greater than zero.', 'error');
+      return;
+    }
+    const allocatedInvoice = invoices.find(invoice => invoice.id === formData.invoice_id);
+    if (allocatedInvoice && Number(formData.amount) > Number(allocatedInvoice.balance_due)) {
+      notify('The payment cannot exceed the selected invoice balance.', 'error');
+      return;
+    }
+    if (Number(formData.exchange_rate) <= 0) {
+      notify('No exchange rate is configured for this currency. Update it in Settings first.', 'error');
       return;
     }
     try {
       await api.createPayment(formData);
       setShowAddModal(false);
+      notify('Payment recorded.', 'success');
       loadData();
     } catch (err) {
-      alert('Failed to record payment');
+      console.error('Could not record payment', err);
     }
   };
 
@@ -96,6 +108,8 @@ export const PaymentsPage: React.FC = () => {
     p.client_name?.toLowerCase().includes(search.toLowerCase()) ||
     p.reference_number?.toLowerCase().includes(search.toLowerCase())
   );
+
+  if (loading) return <ModuleLoading label="payments" />;
 
   return (
     <div className="space-y-6">
@@ -205,7 +219,11 @@ export const PaymentsPage: React.FC = () => {
               <Select
                 required
                 value={formData.client_id}
-                onChange={e => setFormData({ ...formData, client_id: e.target.value })}
+                onChange={e => {
+                  const client = clients.find(item => item.id === e.target.value);
+                  const currency = client?.preferred_currency || getBaseCurrency();
+                  setFormData({ ...formData, client_id: e.target.value, invoice_id: '', amount: 0, currency, exchange_rate: getExchangeRate(currency) });
+                }}
               >
                 <option value="">-- Choose Client --</option>
                 {clients.map(c => (
@@ -222,7 +240,9 @@ export const PaymentsPage: React.FC = () => {
                   setFormData({
                     ...formData,
                     invoice_id: e.target.value,
-                    amount: inv ? inv.balance_due : formData.amount
+                    amount: inv ? inv.balance_due : formData.amount,
+                    currency: inv?.currency || formData.currency,
+                    exchange_rate: inv?.exchange_rate || formData.exchange_rate
                   });
                 }}
               >
@@ -235,11 +255,13 @@ export const PaymentsPage: React.FC = () => {
               </Select>
             </Field>
 
-            <Field label="Amount Received (₹) *">
+            <Field label={`Amount Received (${formData.currency}) *`}>
               <Input
                 type="number"
                 step="0.01"
                 required
+                min="0.01"
+                max={formData.invoice_id ? invoices.find(invoice => invoice.id === formData.invoice_id)?.balance_due : undefined}
                 value={formData.amount}
                 onChange={e => setFormData({ ...formData, amount: Number(e.target.value) })}
                 className="font-mono text-base font-bold"

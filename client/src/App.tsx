@@ -5,6 +5,7 @@ import { Modal } from './components/Modal.js';
 import { ProductTourModal } from './components/ProductTourModal.js';
 import { LoginPage } from './components/LoginPage.js';
 import { MobileBottomNav } from './components/MobileBottomNav.js';
+import { ToastViewport } from './components/ui/ToastViewport.js';
 import { api } from './services/api.js';
 import {
   Users,
@@ -101,15 +102,36 @@ export function App() {
   const [signedOut, setSignedOut] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem('fpv_token');
-    if (!token) {
-      setAuthChecked(true);
-      return;
-    }
-    api.me()
-      .then((session) => setAuthUser(session.user))
-      .catch(() => localStorage.removeItem('fpv_token'))
-      .finally(() => setAuthChecked(true));
+    let active = true;
+    const initializeWorkspace = async () => {
+      const token = localStorage.getItem('fpv_token');
+      if (token) {
+        try {
+          const session = await api.me();
+          if (!active) return;
+          setAuthUser(session.user);
+        } catch {
+          localStorage.removeItem('fpv_token');
+        }
+      }
+
+      if (!import.meta.env.PROD || localStorage.getItem('fpv_token')) {
+        await api.getSettings().catch(() => undefined);
+      }
+      if (active) setAuthChecked(true);
+    };
+    void initializeWorkspace();
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    const expireSession = () => {
+      localStorage.removeItem('fpv_token');
+      setAuthUser(null);
+      setSignedOut(true);
+    };
+    window.addEventListener('fpv:session-expired', expireSession);
+    return () => window.removeEventListener('fpv:session-expired', expireSession);
   }, []);
 
   // Automatically show tour on first visit
@@ -130,7 +152,11 @@ export function App() {
   }
 
   if ((import.meta.env.PROD || signedOut) && !authUser) {
-    return <LoginPage onLogin={(user) => { setAuthUser(user); setSignedOut(false); }} />;
+    return <LoginPage onLogin={async (user) => {
+      await api.getSettings().catch(() => undefined);
+      setAuthUser(user);
+      setSignedOut(false);
+    }} />;
   }
 
   const getPageTitle = () => {
@@ -196,6 +222,8 @@ export function App() {
         onQuickAdd={() => setQuickAddOpen(true)}
         onOpenMenu={() => setSidebarOpen(true)}
       />
+
+      <ToastViewport />
 
       {/* Product Onboarding Tour & Calculation Guide Modal */}
       <ProductTourModal

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ModuleLoading } from '../components/ui/ModuleLoading.js';
 import {
   UserCheck,
   Plus,
@@ -10,7 +11,8 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { TeamMember } from '../types.js';
-import { api, formatCurrency } from '../services/api.js';
+import { api, formatCurrency, getBaseCurrency } from '../services/api.js';
+import { notify } from '../services/notifications.js';
 import { Modal } from '../components/Modal.js';
 import { StatCard } from '../components/StatCard.js';
 import {
@@ -37,7 +39,7 @@ export const TeamPage: React.FC = () => {
     phone: '',
     email: '',
     payment_type: 'Per-Day',
-    standard_rate: 6000,
+    standard_rate: 0,
     notes: ''
   });
 
@@ -62,9 +64,10 @@ export const TeamPage: React.FC = () => {
     try {
       await api.createTeamMember(formData);
       setShowAddModal(false);
+      notify('Crew member added.', 'success');
       loadTeam();
     } catch (err) {
-      alert('Failed to add team member');
+      console.error('Could not add team member', err);
     }
   };
 
@@ -77,6 +80,8 @@ export const TeamPage: React.FC = () => {
     m.role.toLowerCase().includes(search.toLowerCase()) ||
     m.phone?.includes(search)
   );
+
+  if (loading) return <ModuleLoading label="team" />;
 
   return (
     <div className="space-y-6">
@@ -234,7 +239,7 @@ export const TeamPage: React.FC = () => {
               <Field label="Email Address">
                 <Input
                   type="email"
-                  placeholder="pilot@aeroshotsfpv.com"
+                  placeholder="name@example.com"
                   value={formData.email}
                   onChange={e => setFormData({ ...formData, email: e.target.value })}
                 />
@@ -254,7 +259,7 @@ export const TeamPage: React.FC = () => {
                 </Select>
               </Field>
 
-              <Field label="Standard Rate (₹) *">
+              <Field label={`Standard Rate (${getBaseCurrency()}) *`}>
                 <Input
                   type="number"
                   step="0.01"

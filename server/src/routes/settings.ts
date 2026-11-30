@@ -81,17 +81,27 @@ settingsRouter.get('/backup', async (req, res) => {
       organization: await db.queryOne('SELECT * FROM organizations WHERE id = $1', [orgId]),
       clients: await db.query('SELECT * FROM clients WHERE organization_id = $1', [orgId]),
       projects: await db.query('SELECT * FROM projects WHERE organization_id = $1', [orgId]),
-      project_members: await db.query('SELECT * FROM project_members'),
+      project_members: await db.query(
+        'SELECT pm.* FROM project_members pm JOIN projects p ON pm.project_id = p.id WHERE p.organization_id = $1', [orgId]
+      ),
       quotations: await db.query('SELECT * FROM quotations WHERE organization_id = $1', [orgId]),
-      quotation_items: await db.query('SELECT * FROM quotation_items'),
+      quotation_items: await db.query(
+        'SELECT qi.* FROM quotation_items qi JOIN quotations q ON qi.quotation_id = q.id WHERE q.organization_id = $1', [orgId]
+      ),
       invoices: await db.query('SELECT * FROM invoices WHERE organization_id = $1', [orgId]),
-      invoice_items: await db.query('SELECT * FROM invoice_items'),
+      invoice_items: await db.query(
+        'SELECT ii.* FROM invoice_items ii JOIN invoices i ON ii.invoice_id = i.id WHERE i.organization_id = $1', [orgId]
+      ),
       payments: await db.query('SELECT * FROM payments WHERE organization_id = $1', [orgId]),
-      payment_allocations: await db.query('SELECT * FROM payment_allocations'),
+      payment_allocations: await db.query(
+        'SELECT pa.* FROM payment_allocations pa JOIN payments p ON pa.payment_id = p.id WHERE p.organization_id = $1', [orgId]
+      ),
       expenses: await db.query('SELECT * FROM expenses WHERE organization_id = $1', [orgId]),
       vehicles: await db.query('SELECT * FROM vehicles WHERE organization_id = $1', [orgId]),
       equipment: await db.query('SELECT * FROM equipment WHERE organization_id = $1', [orgId]),
-      maintenance_logs: await db.query('SELECT * FROM maintenance_logs'),
+      maintenance_logs: await db.query(
+        'SELECT ml.* FROM maintenance_logs ml JOIN equipment e ON ml.equipment_id = e.id WHERE e.organization_id = $1', [orgId]
+      ),
       team_members: await db.query('SELECT * FROM team_members WHERE organization_id = $1', [orgId]),
       reminders: await db.query('SELECT * FROM reminders WHERE organization_id = $1', [orgId]),
       currencies: await db.query('SELECT * FROM currencies')
@@ -171,7 +181,6 @@ settingsRouter.post('/restore', async (req, res) => {
       return res.json({ success: true, message: 'Legacy prototype data successfully migrated into relational database!' });
     }
 
-    // Modern v2 format restore
-    res.json({ success: true, message: 'Backup recognized and processed!' });
+    return res.status(400).json({ error: 'This backup format cannot be restored yet. No data was changed.' });
   } catch (err: any) { res.status(500).json({ error: err.message }); }
 });

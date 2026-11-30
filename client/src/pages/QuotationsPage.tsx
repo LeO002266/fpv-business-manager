@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ModuleLoading } from '../components/ui/ModuleLoading.js';
 import {
   FileSpreadsheet,
   Plus,
@@ -11,7 +12,8 @@ import {
   FileCheck
 } from 'lucide-react';
 import { Quotation, Client } from '../types.js';
-import { api, formatCurrency, formatDate } from '../services/api.js';
+import { api, formatCurrency, formatDate, getBaseCurrency, getCurrencies, getExchangeRate, getLocalDateInputValue } from '../services/api.js';
+import { notify } from '../services/notifications.js';
 import { Modal } from '../components/Modal.js';
 import { StatCard } from '../components/StatCard.js';
 import {
@@ -32,6 +34,7 @@ import {
 } from '../components/ui/index.js';
 
 export const QuotationsPage: React.FC = () => {
+  const currencies = getCurrencies().length ? getCurrencies() : [{ code: getBaseCurrency(), name: 'Base currency' }];
   const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,24 +46,22 @@ export const QuotationsPage: React.FC = () => {
   // Conversion options
   const [convertOptions, setConvertOptions] = useState({
     project_name: '',
-    shoot_date: new Date().toISOString().slice(0, 10),
+    shoot_date: getLocalDateInputValue(),
     createInvoice: true
   });
 
   // Quotation form state
   const [formData, setFormData] = useState<any>({
     client_id: '',
-    issue_date: new Date().toISOString().slice(0, 10),
-    valid_until: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
-    currency: 'INR',
+    issue_date: getLocalDateInputValue(),
+    valid_until: getLocalDateInputValue(30),
+    currency: getBaseCurrency(),
     exchange_rate: 1.0,
-    tax_percent: 18.0,
+    tax_percent: 0,
     discount_amount: 0,
-    terms: '50% advance upon confirmation. Balance payment on raw footage delivery.',
-    notes: 'Quotation includes high-speed FPV chase shots, pilot fees, and drone equipment.',
-    items: [
-      { description: 'FPV Drone Shoot Package (4K 60fps stabilized capture)', quantity: 1, unit_price: 60000 }
-    ]
+    terms: '',
+    notes: '',
+    items: []
   });
 
   useEffect(() => {
@@ -106,15 +107,24 @@ export const QuotationsPage: React.FC = () => {
   const handleCreateQuotation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.client_id) {
-      alert('Please select a client');
+      notify('Select a client before creating a quotation.', 'error');
+      return;
+    }
+    if (!formData.items.length || formData.items.some((item: any) => !item.description.trim() || Number(item.quantity) <= 0 || Number(item.unit_price) < 0)) {
+      notify('Add a description, positive quantity, and valid rate for each quotation item.', 'error');
+      return;
+    }
+    if (Number(formData.exchange_rate) <= 0) {
+      notify('No exchange rate is configured for this currency. Update it in Settings first.', 'error');
       return;
     }
     try {
       await api.createQuotation(formData);
       setShowAddModal(false);
+      notify('Quotation created.', 'success');
       loadData();
     } catch (err) {
-      alert('Failed to create quotation');
+      console.error('Could not create quotation', err);
     }
   };
 
@@ -122,7 +132,7 @@ export const QuotationsPage: React.FC = () => {
     setSelectedQuotation(q);
     setConvertOptions({
       project_name: `${q.client_name} - FPV Shoot`,
-      shoot_date: new Date().toISOString().slice(0, 10),
+      shoot_date: getLocalDateInputValue(),
       createInvoice: true
     });
     setShowConvertModal(true);
@@ -134,10 +144,10 @@ export const QuotationsPage: React.FC = () => {
     try {
       await api.convertQuotation(selectedQuotation.id, convertOptions);
       setShowConvertModal(false);
-      alert('Quotation successfully converted to Confirmed Project & Invoice!');
+      notify('Quotation converted to a project and invoice.', 'success');
       loadData();
     } catch (err) {
-      alert('Failed to convert quotation');
+      console.error('Could not convert quotation', err);
     }
   };
 
@@ -145,6 +155,8 @@ export const QuotationsPage: React.FC = () => {
     q.quotation_number.toLowerCase().includes(search.toLowerCase()) ||
     q.client_name?.toLowerCase().includes(search.toLowerCase())
   );
+
+  if (loading) return <ModuleLoading label="quotations" />;
 
   return (
     <div className="space-y-6">
@@ -287,12 +299,16 @@ export const QuotationsPage: React.FC = () => {
           maxWidth="3xl"
         >
           <form onSubmit={handleCreateQuotation} className="space-y-4 text-xs">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <Field label="Select Client *">
                 <Select
                   required
                   value={formData.client_id}
-                  onChange={e => setFormData({ ...formData, client_id: e.target.value })}
+                  onChange={e => {
+                    const client = clients.find(item => item.id === e.target.value);
+                    const currency = client?.preferred_currency || getBaseCurrency();
+                    setFormData({ ...formData, client_id: e.target.value, currency, exchange_rate: getExchangeRate(currency) });
+                  }}
                 >
                   <option value="">-- Choose Client --</option>
                   {clients.map(c => (
@@ -316,6 +332,17 @@ export const QuotationsPage: React.FC = () => {
                   value={formData.valid_until}
                   onChange={e => setFormData({ ...formData, valid_until: e.target.value })}
                 />
+              </Field>
+
+              <Field label="Currency">
+                <Select value={formData.currency} onChange={e => setFormData({ ...formData, currency: e.target.value, exchange_rate: getExchangeRate(e.target.value) })}>
+                  {!currencies.some(currency => currency.code === formData.currency) && <option value={formData.currency}>{formData.currency} (selected)</option>}
+                  {currencies.map(currency => <option key={currency.code} value={currency.code}>{currency.code} - {currency.name}</option>)}
+                </Select>
+              </Field>
+
+              <Field label={`1 ${formData.currency} = ${getBaseCurrency()}`}>
+                <Input type="number" step="0.0001" min="0.0001" required value={formData.exchange_rate} onChange={e => setFormData({ ...formData, exchange_rate: Number(e.target.value) })} />
               </Field>
             </div>
 

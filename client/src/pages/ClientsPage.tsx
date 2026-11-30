@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ModuleLoading } from '../components/ui/ModuleLoading.js';
 import {
   Users,
   Plus,
@@ -21,7 +22,8 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { Client } from '../types.js';
-import { api, formatCurrency, formatDate } from '../services/api.js';
+import { api, formatCurrency, formatDate, getBaseCurrency, getCurrencies } from '../services/api.js';
+import { notify } from '../services/notifications.js';
 import { Modal } from '../components/Modal.js';
 import { StatCard } from '../components/StatCard.js';
 import {
@@ -38,6 +40,7 @@ import {
 } from '../components/ui/index.js';
 
 export const ClientsPage: React.FC = () => {
+  const currencies = getCurrencies().length ? getCurrencies() : [{ code: getBaseCurrency(), name: 'Base currency' }];
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -52,12 +55,12 @@ export const ClientsPage: React.FC = () => {
     whatsapp: '',
     email: '',
     billing_address: '',
-    city: 'Bhilai',
-    state: 'Chhattisgarh',
+    city: '',
+    state: '',
     country: 'India',
     gstin: '',
     client_type: 'Wedding Planner',
-    preferred_currency: 'INR',
+    preferred_currency: getBaseCurrency(),
     notes: ''
   });
 
@@ -92,6 +95,7 @@ export const ClientsPage: React.FC = () => {
     try {
       await api.createClient(formData);
       setShowAddModal(false);
+      notify('Client added.', 'success');
       setFormData({
         name: '',
         company_name: '',
@@ -100,17 +104,17 @@ export const ClientsPage: React.FC = () => {
         whatsapp: '',
         email: '',
         billing_address: '',
-        city: 'Bhilai',
-        state: 'Chhattisgarh',
+        city: '',
+        state: '',
         country: 'India',
         gstin: '',
         client_type: 'Wedding Planner',
-        preferred_currency: 'INR',
+        preferred_currency: getBaseCurrency(),
         notes: ''
       });
       loadClients();
     } catch (err) {
-      alert('Failed to create client');
+      console.error('Could not create client', err);
     }
   };
 
@@ -120,6 +124,8 @@ export const ClientsPage: React.FC = () => {
     c.phone?.includes(search) ||
     c.city?.toLowerCase().includes(search.toLowerCase())
   );
+
+  if (loading) return <ModuleLoading label="clients" />;
 
   return (
     <div className="space-y-6">
@@ -197,19 +203,19 @@ export const ClientsPage: React.FC = () => {
                   <div>
                     <div className="text-[10px] font-medium text-slate-400 uppercase">Billed</div>
                     <div className="text-xs font-bold text-sky-400 font-mono mt-0.5">
-                      {formatCurrency(fin.totalBilled, client.preferred_currency)}
+                      {formatCurrency(fin.totalBilled, fin.currency)}
                     </div>
                   </div>
                   <div>
                     <div className="text-[10px] font-medium text-slate-400 uppercase">Received</div>
                     <div className="text-xs font-bold text-emerald-400 font-mono mt-0.5">
-                      {formatCurrency(fin.totalReceived, client.preferred_currency)}
+                      {formatCurrency(fin.totalReceived, fin.currency)}
                     </div>
                   </div>
                   <div>
                     <div className="text-[10px] font-medium text-slate-400 uppercase">Pending</div>
                     <div className="text-xs font-bold text-amber-400 font-mono mt-0.5">
-                      {formatCurrency(fin.pendingReceivables, client.preferred_currency)}
+                      {formatCurrency(fin.pendingReceivables, fin.currency)}
                     </div>
                   </div>
                 </div>
@@ -218,7 +224,7 @@ export const ClientsPage: React.FC = () => {
               {/* Action Button */}
               <div className="mt-5 pt-3 border-t border-slate-200 flex items-center justify-between">
                 <span className="text-[11px] text-slate-400">
-                  Profit: <span className="text-emerald-400 font-bold font-mono">{formatCurrency(fin.netProfit, client.preferred_currency)}</span>
+                  Profit: <span className="text-emerald-400 font-bold font-mono">{formatCurrency(fin.netProfit, fin.currency)}</span>
                 </span>
                 <button
                   onClick={() => openClientProfile(client.id)}
@@ -276,22 +282,22 @@ export const ClientsPage: React.FC = () => {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   <StatCard
                     label="Total Billed"
-                    value={formatCurrency(selectedClient.financials.totalBilled, selectedClient.client.preferred_currency)}
+                    value={formatCurrency(selectedClient.financials.totalBilled, selectedClient.financials.currency)}
                     color="sky"
                   />
                   <StatCard
                     label="Amount Received"
-                    value={formatCurrency(selectedClient.financials.totalReceived, selectedClient.client.preferred_currency)}
+                    value={formatCurrency(selectedClient.financials.totalReceived, selectedClient.financials.currency)}
                     color="emerald"
                   />
                   <StatCard
                     label="Pending Balance"
-                    value={formatCurrency(selectedClient.financials.pendingReceivables, selectedClient.client.preferred_currency)}
+                    value={formatCurrency(selectedClient.financials.pendingReceivables, selectedClient.financials.currency)}
                     color="amber"
                   />
                   <StatCard
                     label="Net Client Profit"
-                    value={formatCurrency(selectedClient.financials.netProfit, selectedClient.client.preferred_currency)}
+                    value={formatCurrency(selectedClient.financials.netProfit, selectedClient.financials.currency)}
                     subtitle={`${selectedClient.financials.profitMarginPercent}% Margin`}
                     color="emerald"
                   />
@@ -580,7 +586,7 @@ export const ClientsPage: React.FC = () => {
               <Field label="City / Base">
                 <Input
                   type="text"
-                  placeholder="e.g. Bhilai, Raipur, Durg"
+                  placeholder="City"
                   value={formData.city}
                   onChange={e => setFormData({ ...formData, city: e.target.value })}
                 />
@@ -591,11 +597,9 @@ export const ClientsPage: React.FC = () => {
                   value={formData.preferred_currency}
                   onChange={e => setFormData({ ...formData, preferred_currency: e.target.value })}
                 >
-                  <option value="INR">INR (₹) - Indian Rupee</option>
-                  <option value="USD">USD ($) - US Dollar</option>
-                  <option value="AED">AED - UAE Dirham</option>
-                  <option value="EUR">EUR (€) - Euro</option>
-                  <option value="GBP">GBP (£) - British Pound</option>
+                  {currencies.map(currency => (
+                    <option key={currency.code} value={currency.code}>{currency.code} - {currency.name}</option>
+                  ))}
                 </Select>
               </Field>
             </div>
