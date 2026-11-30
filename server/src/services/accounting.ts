@@ -290,19 +290,28 @@ export class AccountingService {
     const nonBillableExpenses = Math.max(0, totalExpenses - billableExpenses);
     const netProfit = totalRevenue - nonBillableExpenses - teamCosts;
 
-    // Monthly breakdown — last 6 months
+    // Monthly breakdown — keep the chart in the same date window as the KPI cards.
+    const hasDateRange = Boolean(startDate && endDate);
+    const monthlyInvoiceDateFilter = hasDateRange
+      ? isPg ? ` AND issue_date BETWEEN $3 AND $4` : ` AND issue_date BETWEEN ? AND ?`
+      : '';
+    const monthlyExpenseDateFilter = hasDateRange
+      ? isPg ? ` AND expense_date BETWEEN $5 AND $6` : ` AND expense_date BETWEEN ? AND ?`
+      : '';
+    const dateRangeValues = hasDateRange ? [startDate, endDate] : [];
     const monthlyStats = await db.query<any>(
       isPg
         ? `
           WITH months AS (
             SELECT to_char(issue_date, 'YYYY-MM') as month, SUM(total_amount * exchange_rate) as revenue
-            FROM invoices WHERE organization_id = $1 AND status != 'Cancelled'
+            FROM invoices WHERE organization_id = $1 AND status != 'Cancelled' ${monthlyInvoiceDateFilter}
             GROUP BY to_char(issue_date, 'YYYY-MM')
           ),
           exp_months AS (
             SELECT to_char(expense_date, 'YYYY-MM') as month, SUM(base_amount) as expenses
             FROM expenses WHERE organization_id = $2
               AND COALESCE(billing_treatment, 'Business_Expense') != 'Client_Billable'
+              ${monthlyExpenseDateFilter}
             GROUP BY to_char(expense_date, 'YYYY-MM')
           )
           SELECT
@@ -316,13 +325,14 @@ export class AccountingService {
         : `
           WITH months AS (
             SELECT strftime('%Y-%m', issue_date) as month, SUM(total_amount * exchange_rate) as revenue
-            FROM invoices WHERE organization_id = ? AND status != 'Cancelled'
+            FROM invoices WHERE organization_id = ? AND status != 'Cancelled' ${monthlyInvoiceDateFilter}
             GROUP BY strftime('%Y-%m', issue_date)
           ),
           exp_months AS (
             SELECT strftime('%Y-%m', expense_date) as month, SUM(base_amount) as expenses
             FROM expenses WHERE organization_id = ?
               AND COALESCE(billing_treatment, 'Business_Expense') != 'Client_Billable'
+              ${monthlyExpenseDateFilter}
             GROUP BY strftime('%Y-%m', expense_date)
           )
           SELECT
@@ -333,9 +343,12 @@ export class AccountingService {
           FULL OUTER JOIN exp_months e ON m.month = e.month
           ORDER BY month DESC LIMIT 6
         `,
-      [orgId, orgId]
+      [orgId, orgId, ...dateRangeValues, ...dateRangeValues]
     );
 
+    const monthlyTeamDateFilter = hasDateRange
+      ? isPg ? ` AND p.shoot_date BETWEEN $2 AND $3` : ` AND p.shoot_date BETWEEN ? AND ?`
+      : '';
     const monthlyTeamCosts = await db.query<any>(
       isPg
         ? `SELECT to_char(p.shoot_date, 'YYYY-MM') as month, SUM(pm.agreed_rate * CASE WHEN p.currency = o.currency_code THEN 1 ELSE COALESCE(cur.default_exchange_rate, 0) END) as team_costs
@@ -343,16 +356,16 @@ export class AccountingService {
            JOIN projects p ON pm.project_id = p.id
            JOIN organizations o ON p.organization_id = o.id
            LEFT JOIN currencies cur ON cur.code = p.currency
-           WHERE p.organization_id = $1
+           WHERE p.organization_id = $1 ${monthlyTeamDateFilter}
            GROUP BY to_char(p.shoot_date, 'YYYY-MM') ORDER BY month DESC LIMIT 6`
         : `SELECT strftime('%Y-%m', p.shoot_date) as month, SUM(pm.agreed_rate * CASE WHEN p.currency = o.currency_code THEN 1 ELSE COALESCE(cur.default_exchange_rate, 0) END) as team_costs
            FROM project_members pm
            JOIN projects p ON pm.project_id = p.id
            JOIN organizations o ON p.organization_id = o.id
            LEFT JOIN currencies cur ON cur.code = p.currency
-           WHERE p.organization_id = ?
+           WHERE p.organization_id = ? ${monthlyTeamDateFilter}
            GROUP BY strftime('%Y-%m', p.shoot_date) ORDER BY month DESC LIMIT 6`,
-      [orgId]
+      [orgId, ...dateRangeValues]
     );
 
     const monthlyByKey = new Map<string, { month: string; revenue: number; expenses: number }>();
@@ -369,21 +382,27 @@ export class AccountingService {
       monthlyByKey.set(row.month, month);
     }
 
+    const categoryDateFilter = hasDateRange
+      ? isPg ? ` AND expense_date BETWEEN $2 AND $3` : ` AND expense_date BETWEEN ? AND ?`
+      : '';
     const categoryBreakdown = await db.query<any>(
       `SELECT category, SUM(base_amount) as total, COUNT(*) as count
-       FROM expenses WHERE organization_id = ${isPg ? '$1' : '?'}
+       FROM expenses WHERE organization_id = ${isPg ? '$1' : '?'}${categoryDateFilter}
        GROUP BY category ORDER BY total DESC`,
-      [orgId]
+      [orgId, ...dateRangeValues]
     );
 
+    const topClientDateFilter = hasDateRange
+      ? isPg ? ` AND i.issue_date BETWEEN $2 AND $3` : ` AND i.issue_date BETWEEN ? AND ?`
+      : '';
     const topClients = await db.query<any>(
       `SELECT c.id, c.name, COALESCE(SUM(i.total_amount * i.exchange_rate), 0) as revenue
        FROM clients c
        JOIN invoices i ON c.id = i.client_id
-       WHERE c.organization_id = ${isPg ? '$1' : '?'} AND i.status != 'Cancelled'
+       WHERE c.organization_id = ${isPg ? '$1' : '?'} AND i.status != 'Cancelled'${topClientDateFilter}
        GROUP BY c.id, c.name
        ORDER BY revenue DESC LIMIT 5`,
-      [orgId]
+      [orgId, ...dateRangeValues]
     );
 
     return {

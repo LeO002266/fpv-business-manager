@@ -11,7 +11,9 @@ import {
   Calendar,
   DollarSign,
   AlertCircle,
-  Truck
+  Truck,
+  Pencil,
+  Trash2
 } from 'lucide-react';
 import { Expense, Vehicle, Client, Project, TeamMember } from '../types.js';
 import { api, formatCurrency, formatDate, getBaseCurrency, getLocalDateInputValue } from '../services/api.js';
@@ -44,6 +46,7 @@ export const TravelExpensesPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
   const [billingFilter, setBillingFilter] = useState('All');
   const [organizationSettings, setOrganizationSettings] = useState<any>(null);
 
@@ -144,15 +147,83 @@ export const TravelExpensesPage: React.FC = () => {
       return;
     }
     try {
-      await api.createExpense({
+      const payload = {
         ...formData,
         expense_type: 'Travel'
-      });
+      };
+      if (editingExpenseId) {
+        await api.updateExpense(editingExpenseId, payload);
+      } else {
+        await api.createExpense(payload);
+      }
       setShowAddModal(false);
-      notify('Travel expense saved.', 'success');
-      loadData();
+      setEditingExpenseId(null);
+      notify(editingExpenseId ? 'Travel expense changes saved.' : 'Travel expense saved.', 'success');
+      await loadData();
     } catch (err) {
       console.error('Could not log travel expense', err);
+    }
+  };
+
+  const openNewTravel = () => {
+    setEditingExpenseId(null);
+    setFormData({
+      expense_date: getLocalDateInputValue(),
+      client_id: '',
+      project_id: '',
+      vehicle_id: '',
+      spent_by_id: '',
+      from_location: organizationSettings?.base_city || '',
+      to_location: '',
+      travel_mode: 'Car',
+      trip_type: 'Round-Trip',
+      category: 'Petrol',
+      distance_km: 0,
+      vehicle_mileage: Number(organizationSettings?.default_mileage) || 0,
+      fuel_price_per_liter: Number(organizationSettings?.fuel_price) || 0,
+      amount: 0,
+      currency: getBaseCurrency(),
+      exchange_rate: 1.0,
+      billing_treatment: 'Business_Expense',
+      vendor_name: '',
+      payment_method: 'UPI',
+      notes: ''
+    });
+    setShowAddModal(true);
+  };
+
+  const openEditTravel = (expense: Expense) => {
+    setEditingExpenseId(expense.id);
+    setFormData({
+      ...expense,
+      expense_date: String(expense.expense_date || '').slice(0, 10),
+      client_id: expense.client_id || '',
+      project_id: expense.project_id || '',
+      vehicle_id: expense.vehicle_id || '',
+      spent_by_id: expense.spent_by_id || '',
+      distance_km: Number(expense.distance_km) || 0,
+      vehicle_mileage: Number(expense.vehicle_mileage) || 0,
+      fuel_price_per_liter: Number(expense.fuel_price_per_liter) || 0,
+      amount: Number(expense.amount) || 0,
+      currency: expense.currency || getBaseCurrency(),
+      exchange_rate: Number(expense.exchange_rate) || 1,
+      billing_treatment: expense.billing_treatment || 'Business_Expense'
+    });
+    setShowAddModal(true);
+  };
+
+  const handleDeleteTravel = async (expense: Expense) => {
+    if (expense.invoice_id || expense.invoice_allocation_status === 'Fully_Invoiced') {
+      notify('This expense is linked to an invoice and cannot be deleted here.', 'error');
+      return;
+    }
+    if (!window.confirm('Delete this travel expense? This action cannot be undone.')) return;
+    try {
+      await api.deleteExpense(expense.id);
+      notify('Travel expense deleted.', 'success');
+      await loadData();
+    } catch (err) {
+      console.error('Could not delete travel expense', err);
     }
   };
 
@@ -190,24 +261,7 @@ export const TravelExpensesPage: React.FC = () => {
               placeholder="Search route, destination, vehicle..."
               className="w-56 sm:w-64"
             />
-            <Button icon={Plus} onClick={() => {
-              setFormData({
-                ...formData,
-                expense_date: getLocalDateInputValue(),
-                from_location: organizationSettings?.base_city || '',
-                distance_km: 0,
-                vehicle_mileage: Number(organizationSettings?.default_mileage) || 0,
-                fuel_price_per_liter: Number(organizationSettings?.fuel_price) || 0,
-                amount: 0,
-                client_id: '',
-                project_id: '',
-                vehicle_id: '',
-                vendor_name: '',
-                billing_treatment: 'Business_Expense',
-                notes: ''
-              });
-              setShowAddModal(true);
-            }}>
+            <Button icon={Plus} onClick={openNewTravel}>
               Log Travel / Fuel
             </Button>
           </>
@@ -277,6 +331,7 @@ export const TravelExpensesPage: React.FC = () => {
                   <Th className="px-4 text-right">Distance</Th>
                   <Th className="px-4 text-right">Amount</Th>
                   <Th className="px-4 text-center">Billing & Invoice Status</Th>
+                  <Th className="px-4 text-right">Actions</Th>
                 </tr>
               </THead>
               <TBody>
@@ -316,6 +371,30 @@ export const TravelExpensesPage: React.FC = () => {
                         )}
                       </div>
                     </Td>
+                    <Td className="px-4 text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          aria-label={`Edit travel expense from ${exp.from_location || 'origin'} to ${exp.to_location || 'destination'}`}
+                          title={exp.invoice_id ? 'An invoiced expense cannot be edited' : 'Edit travel expense'}
+                          onClick={() => openEditTravel(exp)}
+                          disabled={Boolean(exp.invoice_id) || exp.invoice_allocation_status === 'Fully_Invoiced'}
+                          className="min-h-9 min-w-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Delete travel expense from ${exp.from_location || 'origin'} to ${exp.to_location || 'destination'}`}
+                          title={exp.invoice_id ? 'An invoiced expense cannot be deleted' : 'Delete travel expense'}
+                          onClick={() => void handleDeleteTravel(exp)}
+                          disabled={Boolean(exp.invoice_id) || exp.invoice_allocation_status === 'Fully_Invoiced'}
+                          className="min-h-9 min-w-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </Td>
                   </Tr>
                 ))}
               </TBody>
@@ -324,12 +403,12 @@ export const TravelExpensesPage: React.FC = () => {
         </div>
       )}
 
-      {/* Add Travel Expense Modal */}
+      {/* Add / Edit Travel Expense Modal */}
       {showAddModal && (
         <Modal
           isOpen={showAddModal}
           onClose={() => setShowAddModal(false)}
-          title="Log Travel & Fuel Expense"
+          title={editingExpenseId ? 'Edit Travel & Fuel Expense' : 'Log Travel & Fuel Expense'}
           maxWidth="2xl"
         >
           <form onSubmit={handleCreateExpense} className="space-y-4 text-xs">
@@ -522,7 +601,7 @@ export const TravelExpensesPage: React.FC = () => {
                 Cancel
               </Button>
               <Button type="submit">
-                Save Travel Record
+                {editingExpenseId ? 'Save Changes' : 'Save Travel Record'}
               </Button>
             </div>
           </form>

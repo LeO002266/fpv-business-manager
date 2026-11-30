@@ -123,91 +123,67 @@ expensesRouter.post('/', async (req, res) => {
 expensesRouter.put('/:id', async (req, res) => {
   try {
     const db = getAdapter();
+    const orgId = req.user?.organizationId || 'org-fpv-default';
     const { id } = req.params;
-    const current = await db.queryOne<any>('SELECT * FROM expenses WHERE id = $1', [id]);
+    const current = await db.queryOne<any>(
+      'SELECT * FROM expenses WHERE id = $1 AND organization_id = $2', [id, orgId]
+    );
     if (!current) return res.status(404).json({ error: 'Expense not found' });
-
-    const {
-      client_id, project_id, vehicle_id, spent_by_id, expense_date,
-      category, expense_type, description, from_location, to_location,
-      travel_mode, trip_type, distance_km, vehicle_mileage,
-      fuel_price_per_liter, amount, currency, exchange_rate,
-      billing_treatment, receipt_url, vendor_name, payment_method, notes
-    } = req.body;
-
-    const finalAmount = amount !== undefined ? Number(amount) : current.amount;
-    const exRate = exchange_rate !== undefined ? Number(exchange_rate) : current.exchange_rate;
-    const baseAmount = finalAmount * exRate;
-
-    if (db.isPg) {
-      await db.execute(
-        `UPDATE expenses SET
-           client_id = COALESCE($1, client_id),
-           project_id = COALESCE($2, project_id),
-           vehicle_id = COALESCE($3, vehicle_id),
-           spent_by_id = COALESCE($4, spent_by_id),
-           expense_date = COALESCE($5, expense_date),
-           category = COALESCE($6, category),
-           expense_type = COALESCE($7, expense_type),
-           description = COALESCE($8, description),
-           from_location = COALESCE($9, from_location),
-           to_location = COALESCE($10, to_location),
-           travel_mode = COALESCE($11, travel_mode),
-           trip_type = COALESCE($12, trip_type),
-           distance_km = COALESCE($13, distance_km),
-           vehicle_mileage = COALESCE($14, vehicle_mileage),
-           fuel_price_per_liter = COALESCE($15, fuel_price_per_liter),
-           amount = $16, currency = COALESCE($17, currency),
-           exchange_rate = $18, base_amount = $19,
-           billing_treatment = COALESCE($20, billing_treatment),
-           receipt_url = COALESCE($21, receipt_url),
-           vendor_name = COALESCE($22, vendor_name),
-           payment_method = COALESCE($23, payment_method),
-           notes = COALESCE($24, notes),
-           updated_at = NOW()
-         WHERE id = $25`,
-        [client_id, project_id, vehicle_id, spent_by_id, expense_date,
-         category, expense_type, description, from_location, to_location,
-         travel_mode, trip_type, distance_km, vehicle_mileage,
-         fuel_price_per_liter, finalAmount, currency, exRate, baseAmount,
-         billing_treatment, receipt_url, vendor_name, payment_method, notes, id]
-      );
-    } else {
-      await db.execute(
-        `UPDATE expenses SET
-           client_id = COALESCE(?, client_id),
-           project_id = COALESCE(?, project_id),
-           vehicle_id = COALESCE(?, vehicle_id),
-           spent_by_id = COALESCE(?, spent_by_id),
-           expense_date = COALESCE(?, expense_date),
-           category = COALESCE(?, category),
-           expense_type = COALESCE(?, expense_type),
-           description = COALESCE(?, description),
-           from_location = COALESCE(?, from_location),
-           to_location = COALESCE(?, to_location),
-           travel_mode = COALESCE(?, travel_mode),
-           trip_type = COALESCE(?, trip_type),
-           distance_km = COALESCE(?, distance_km),
-           vehicle_mileage = COALESCE(?, vehicle_mileage),
-           fuel_price_per_liter = COALESCE(?, fuel_price_per_liter),
-           amount = ?, currency = COALESCE(?, currency),
-           exchange_rate = ?, base_amount = ?,
-           billing_treatment = COALESCE(?, billing_treatment),
-           receipt_url = COALESCE(?, receipt_url),
-           vendor_name = COALESCE(?, vendor_name),
-           payment_method = COALESCE(?, payment_method),
-           notes = COALESCE(?, notes),
-           updated_at = datetime('now')
-         WHERE id = ?`,
-        [client_id, project_id, vehicle_id, spent_by_id, expense_date,
-         category, expense_type, description, from_location, to_location,
-         travel_mode, trip_type, distance_km, vehicle_mileage,
-         fuel_price_per_liter, finalAmount, currency, exRate, baseAmount,
-         billing_treatment, receipt_url, vendor_name, payment_method, notes, id]
-      );
+    if (current.invoice_id || current.invoice_allocation_status === 'Fully_Invoiced') {
+      return res.status(409).json({ error: 'An expense already billed on an invoice cannot be edited.' });
     }
 
-    const updated = await db.queryOne<any>('SELECT * FROM expenses WHERE id = $1', [id]);
+    const field = (name: string, existing: any) => req.body[name] === undefined ? existing : req.body[name];
+    const nullableId = (name: string, existing: any) => {
+      if (req.body[name] === undefined) return existing;
+      return req.body[name] || null;
+    };
+    const finalAmount = req.body.amount === undefined ? Number(current.amount) : Number(req.body.amount);
+    const exchangeRate = req.body.exchange_rate === undefined
+      ? Number(current.exchange_rate)
+      : Number(req.body.exchange_rate);
+    const distance = req.body.distance_km === undefined ? Number(current.distance_km) : Number(req.body.distance_km);
+    const mileage = req.body.vehicle_mileage === undefined ? Number(current.vehicle_mileage) : Number(req.body.vehicle_mileage);
+    const fuelPrice = req.body.fuel_price_per_liter === undefined
+      ? Number(current.fuel_price_per_liter)
+      : Number(req.body.fuel_price_per_liter);
+    if (!Number.isFinite(finalAmount) || finalAmount < 0 || !Number.isFinite(exchangeRate) || exchangeRate <= 0) {
+      return res.status(400).json({ error: 'Enter a valid non-negative amount and positive exchange rate.' });
+    }
+    const category = field('category', current.category);
+    const calculatedFuel = distance > 0 && mileage > 0 && fuelPrice > 0 && ['Petrol', 'Diesel'].includes(category)
+      ? Math.round(((distance / mileage) * fuelPrice) * 100) / 100
+      : 0;
+    const currency = field('currency', current.currency);
+    const baseAmount = Math.round(finalAmount * exchangeRate * 100) / 100;
+
+    await db.execute(
+      `UPDATE expenses SET
+         client_id = $1, project_id = $2, vehicle_id = $3, spent_by_id = $4,
+         expense_date = $5, category = $6, expense_type = $7, description = $8,
+         from_location = $9, to_location = $10, travel_mode = $11, trip_type = $12,
+         distance_km = $13, vehicle_mileage = $14, fuel_price_per_liter = $15,
+         calculated_fuel_cost = $16, amount = $17, currency = $18,
+         exchange_rate = $19, base_amount = $20, billing_treatment = $21,
+         receipt_url = $22, vendor_name = $23, payment_method = $24, notes = $25,
+         updated_at = datetime('now')
+       WHERE id = $26 AND organization_id = $27`,
+      [
+        nullableId('client_id', current.client_id), nullableId('project_id', current.project_id),
+        nullableId('vehicle_id', current.vehicle_id), nullableId('spent_by_id', current.spent_by_id),
+        field('expense_date', current.expense_date), category, field('expense_type', current.expense_type),
+        field('description', current.description), field('from_location', current.from_location),
+        field('to_location', current.to_location), field('travel_mode', current.travel_mode),
+        field('trip_type', current.trip_type), distance, mileage, fuelPrice, calculatedFuel,
+        finalAmount, currency, exchangeRate, baseAmount, field('billing_treatment', current.billing_treatment),
+        field('receipt_url', current.receipt_url), field('vendor_name', current.vendor_name),
+        field('payment_method', current.payment_method), field('notes', current.notes), id, orgId
+      ]
+    );
+
+    const updated = await db.queryOne<any>(
+      'SELECT * FROM expenses WHERE id = $1 AND organization_id = $2', [id, orgId]
+    );
     res.json(updated);
   } catch (err: any) { res.status(500).json({ error: err.message }); }
 });
@@ -215,15 +191,18 @@ expensesRouter.put('/:id', async (req, res) => {
 expensesRouter.delete('/:id', async (req, res) => {
   try {
     const db = getAdapter();
+    const orgId = req.user?.organizationId || 'org-fpv-default';
     const { id } = req.params;
-    const exp = await db.queryOne<any>('SELECT * FROM expenses WHERE id = $1', [id]);
+    const exp = await db.queryOne<any>(
+      'SELECT * FROM expenses WHERE id = $1 AND organization_id = $2', [id, orgId]
+    );
     if (!exp) return res.status(404).json({ error: 'Expense not found' });
 
-    if (exp.invoice_allocation_status === 'Fully_Invoiced' && exp.invoice_id) {
-      return res.status(400).json({ error: 'Cannot delete an expense that has already been billed on an invoice.' });
+    if (exp.invoice_allocation_status === 'Fully_Invoiced' || exp.invoice_id) {
+      return res.status(409).json({ error: 'Cannot delete an expense that has already been billed on an invoice.' });
     }
 
-    await db.execute('DELETE FROM expenses WHERE id = $1', [id]);
+    await db.execute('DELETE FROM expenses WHERE id = $1 AND organization_id = $2', [id, orgId]);
     res.json({ success: true });
   } catch (err: any) { res.status(500).json({ error: err.message }); }
 });

@@ -9,7 +9,9 @@ import {
   Camera,
   Layers,
   Calendar,
-  DollarSign
+  DollarSign,
+  Pencil,
+  Trash2
 } from 'lucide-react';
 import { Expense, Project } from '../types.js';
 import { api, formatCurrency, formatDate, getBaseCurrency, getLocalDateInputValue } from '../services/api.js';
@@ -40,6 +42,7 @@ export const BusinessExpensesPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editingExpenseId, setEditingExpenseId] = useState<string | null>(null);
 
   const [formData, setFormData] = useState<any>({
     category: 'Miscellaneous',
@@ -80,12 +83,64 @@ export const BusinessExpensesPage: React.FC = () => {
   const handleCreateExpense = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await api.createExpense(formData);
+      if (editingExpenseId) {
+        await api.updateExpense(editingExpenseId, formData);
+      } else {
+        await api.createExpense(formData);
+      }
       setShowAddModal(false);
-      notify('Business expense saved.', 'success');
-      loadData();
+      setEditingExpenseId(null);
+      notify(editingExpenseId ? 'Expense changes saved.' : 'Business expense saved.', 'success');
+      await loadData();
     } catch (err) {
       console.error('Could not save expense', err);
+    }
+  };
+
+  const openNewExpense = () => {
+    setEditingExpenseId(null);
+    setFormData({
+      category: 'Miscellaneous',
+      expense_type: 'General_Business',
+      description: '',
+      amount: 0,
+      currency: getBaseCurrency(),
+      exchange_rate: 1.0,
+      expense_date: getLocalDateInputValue(),
+      project_id: '',
+      vendor_name: '',
+      payment_method: 'Bank Transfer',
+      billing_treatment: 'Business_Expense',
+      notes: ''
+    });
+    setShowAddModal(true);
+  };
+
+  const openEditExpense = (expense: Expense) => {
+    setEditingExpenseId(expense.id);
+    setFormData({
+      ...expense,
+      expense_date: String(expense.expense_date || '').slice(0, 10),
+      amount: Number(expense.amount) || 0,
+      currency: expense.currency || getBaseCurrency(),
+      exchange_rate: Number(expense.exchange_rate) || 1,
+      project_id: expense.project_id || ''
+    });
+    setShowAddModal(true);
+  };
+
+  const handleDeleteExpense = async (expense: Expense) => {
+    if (expense.invoice_id || expense.invoice_allocation_status === 'Fully_Invoiced') {
+      notify('This expense is linked to an invoice and cannot be deleted here.', 'error');
+      return;
+    }
+    if (!window.confirm('Delete this expense? This action cannot be undone.')) return;
+    try {
+      await api.deleteExpense(expense.id);
+      notify('Expense deleted.', 'success');
+      await loadData();
+    } catch (err) {
+      console.error('Could not delete expense', err);
     }
   };
 
@@ -115,7 +170,7 @@ export const BusinessExpensesPage: React.FC = () => {
               placeholder="Search category, vendor, parts..."
               className="w-56 sm:w-64"
             />
-            <Button icon={Plus} onClick={() => setShowAddModal(true)}>
+            <Button icon={Plus} onClick={openNewExpense}>
               Add Business Expense
             </Button>
           </>
@@ -166,6 +221,7 @@ export const BusinessExpensesPage: React.FC = () => {
                   <Th className="px-4">Vendor & Payment</Th>
                   <Th className="px-4">Type</Th>
                   <Th className="px-4 text-right">Amount</Th>
+                  <Th className="px-4 text-right">Actions</Th>
                 </tr>
               </THead>
               <TBody>
@@ -184,6 +240,30 @@ export const BusinessExpensesPage: React.FC = () => {
                     <Td className="px-4 text-right font-mono font-bold text-rose-400 text-sm">
                       {formatCurrency(e.amount, e.currency)}
                     </Td>
+                    <Td className="px-4 text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          aria-label={`Edit ${e.category} expense`}
+                          title="Edit expense"
+                          onClick={() => openEditExpense(e)}
+                          disabled={Boolean(e.invoice_id) || e.invoice_allocation_status === 'Fully_Invoiced'}
+                          className="min-h-9 min-w-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Delete ${e.category} expense`}
+                          title={e.invoice_id || e.invoice_allocation_status === 'Fully_Invoiced' ? 'An invoiced expense cannot be deleted' : 'Delete expense'}
+                          onClick={() => void handleDeleteExpense(e)}
+                          disabled={Boolean(e.invoice_id) || e.invoice_allocation_status === 'Fully_Invoiced'}
+                          className="min-h-9 min-w-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </Td>
                   </Tr>
                 ))}
               </TBody>
@@ -192,12 +272,12 @@ export const BusinessExpensesPage: React.FC = () => {
         </div>
       )}
 
-      {/* Add Expense Modal */}
+      {/* Add / Edit Expense Modal */}
       {showAddModal && (
         <Modal
           isOpen={showAddModal}
           onClose={() => setShowAddModal(false)}
-          title="Record Business / Overhead Expense"
+          title={editingExpenseId ? 'Edit Business Expense' : 'Record Business / Overhead Expense'}
           maxWidth="2xl"
         >
           <form onSubmit={handleCreateExpense} className="space-y-4 text-xs">
@@ -257,6 +337,18 @@ export const BusinessExpensesPage: React.FC = () => {
                   onChange={e => setFormData({ ...formData, vendor_name: e.target.value })}
                 />
               </Field>
+
+              <Field label="Link Project (Optional)">
+                <Select
+                  value={formData.project_id || ''}
+                  onChange={e => setFormData({ ...formData, project_id: e.target.value })}
+                >
+                  <option value="">No project linked</option>
+                  {projects.map(project => (
+                    <option key={project.id} value={project.id}>{project.name}</option>
+                  ))}
+                </Select>
+              </Field>
             </div>
 
             <Field label="Itemized Description">
@@ -273,7 +365,7 @@ export const BusinessExpensesPage: React.FC = () => {
                 Cancel
               </Button>
               <Button type="submit">
-                Save Expense
+                {editingExpenseId ? 'Save Changes' : 'Save Expense'}
               </Button>
             </div>
           </form>
