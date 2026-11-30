@@ -400,37 +400,47 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
       {/* Analytics: Monthly Trend & Expense Category Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Monthly Revenue vs Expense Line Chart */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs lg:col-span-2">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
-            <div>
+        <div className="min-w-0 bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs lg:col-span-2">
+          <div className="mb-4 grid min-w-0 gap-4 border-b border-slate-100 pb-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
+            <div className="min-w-0">
               <h2 className="text-base font-bold text-slate-900 tracking-tight">
                 {monthlyStats.length === 1 ? 'Monthly Revenue Snapshot' : 'Revenue vs. Expense Trajectory'}
               </h2>
-              <p className="text-xs text-slate-500">
-                {monthlyStats.length === 1 ? 'A quick view of invoices, business costs, and crew rates for your recorded month' : 'Monthly invoices compared with business costs and assigned crew rates'}
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500">
+                {monthlyStats.length === 1 ? 'Recorded month at a glance: invoice revenue, business costs, and crew rates' : 'Monthly invoices compared with operating costs and crew rates'}
               </p>
             </div>
-            <FilterChips
-              options={[
-                { id: 'today', label: 'Today' },
-                { id: 'month', label: 'This Month' },
-                { id: 'year', label: 'This Year' },
-                { id: 'all', label: 'All Time' },
-              ]}
-              value={timeFilter}
-              onChange={setTimeFilter}
-            />
+            <div className="min-w-0">
+              <p className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 xl:text-right">
+                Show period
+              </p>
+              <FilterChips
+                wrap
+                ariaLabel="Filter revenue chart by time period"
+                className="w-full"
+                options={[
+                  { id: 'today', label: 'Today' },
+                  { id: 'month', label: 'This Month' },
+                  { id: 'year', label: 'This Year' },
+                  { id: 'all', label: 'All Time' },
+                ]}
+                value={timeFilter}
+                onChange={setTimeFilter}
+              />
+            </div>
           </div>
-          <RevenueAreaChart data={monthlyStats} />
+          <div className="min-w-0 overflow-hidden">
+            <RevenueAreaChart data={monthlyStats} />
+          </div>
           {loading && data && <p className="mt-2 text-xs text-slate-400" aria-live="polite">Updating figures…</p>}
         </div>
 
         {/* Expense Category Donut */}
-        <div className="bg-white border border-slate-200/90 rounded-xl p-5 shadow-xs flex flex-col">
+        <div className="min-w-0 h-full bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col">
           <div className="flex items-center justify-between mb-2 pb-3 border-b border-slate-100">
             <div>
               <h2 className="text-base font-bold text-slate-900 tracking-tight">Cost Breakdown</h2>
-              <p className="text-xs text-slate-500">Where money is spent</p>
+              <p className="text-xs text-slate-500">Where your spend goes</p>
             </div>
             <span className="text-xs font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
               {formatCurrency(financials.totalExpenses || 0)}
@@ -441,6 +451,7 @@ export const DashboardPage: React.FC<{ onNavigate: (page: string) => void }> = (
             data={expenseSlices}
             centerValue={formatCurrency(totalSpend)}
             centerLabel="Expenses"
+            height={210}
           />
           <DonutLegend slices={expenseSlices} total={totalSpend} />
 

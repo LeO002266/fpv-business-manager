@@ -57,7 +57,7 @@ export const DonutChart: React.FC<DonutChartProps> = ({
 
       {/* Center overlay */}
       <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-        <div className="text-xl font-bold text-slate-900 tabular-nums tracking-tight">
+        <div className="max-w-full px-2 text-center text-base sm:text-xl font-bold text-slate-900 tabular-nums tracking-tight whitespace-nowrap">
           {centerValue}
         </div>
         <div className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold mt-0.5">

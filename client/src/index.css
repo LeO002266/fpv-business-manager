@@ -222,6 +222,7 @@
   background-color: #1e293b;
 }
 .dark [class~="hover:bg-indigo-100"]:hover { background-color: #3730a3; }
+.dark [class~="hover:bg-white/50"]:hover { background-color: rgb(148 163 184 / 0.14); }
 .dark [class~="hover:text-slate-900"]:hover { color: #f8fafc; }
 .dark [class~="ring-slate-50"] { --tw-ring-color: #020617; }
 
