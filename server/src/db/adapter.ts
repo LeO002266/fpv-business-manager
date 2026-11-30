@@ -114,18 +114,14 @@ class PgAdapter implements DbAdapter {
 
 let _adapter: DbAdapter | null = null;
 const IS_DEPLOYED = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
-const DEFAULT_SUPABASE_PG_URL = 'postgresql://postgres.fugvtirkxegibrsdgkpg:FpvPostgres2026!Secure@aws-0-ap-northeast-1.pooler.supabase.com:6543/postgres';
 
 export async function createAdapter(): Promise<DbAdapter> {
   if (_adapter) return _adapter;
 
-  let dbUrl = process.env.DATABASE_URL;
+  const dbUrl = process.env.DATABASE_URL;
 
-  // In production / deployed environments, default to Supabase PostgreSQL pooler if not configured or has placeholder
-  if (!dbUrl || dbUrl.includes('[YOUR-PASSWORD]')) {
-    if (IS_DEPLOYED || process.env.SUPABASE_URL) {
-      dbUrl = DEFAULT_SUPABASE_PG_URL;
-    }
+  if ((!dbUrl || dbUrl.includes('[YOUR-PASSWORD]')) && IS_DEPLOYED) {
+    throw new Error('DATABASE_URL is missing or still contains a placeholder. Configure the Supabase PostgreSQL connection string in Vercel.');
   }
 
   if (dbUrl) {

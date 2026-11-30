@@ -2,10 +2,13 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 
 const IS_DEPLOYED = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
-const JWT_SECRET = process.env.JWT_SECRET || (IS_DEPLOYED ? '' : 'fpv-jwt-secret-key-super-secure-2026');
 
-if (IS_DEPLOYED && JWT_SECRET.length < 32) {
-  throw new Error('JWT_SECRET must be at least 32 characters in production.');
+function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET || (IS_DEPLOYED ? '' : 'fpv-jwt-secret-key-super-secure-2026');
+  if (IS_DEPLOYED && secret.length < 32) {
+    throw new Error('JWT_SECRET is missing or too short. Configure a unique secret of at least 32 characters in Vercel.');
+  }
+  return secret;
 }
 
 export interface AuthUser {
@@ -25,7 +28,7 @@ declare global {
 }
 
 export function generateToken(user: AuthUser): string {
-  return jwt.sign(user, JWT_SECRET, { expiresIn: '7d' });
+  return jwt.sign(user, getJwtSecret(), { expiresIn: '7d' });
 }
 
 export function authMiddleware(req: Request, res: Response, next: NextFunction) {
@@ -45,8 +48,15 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction) 
   }
 
   const token = authHeader.split(' ')[1];
+  let secret: string;
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as AuthUser;
+    secret = getJwtSecret();
+  } catch (err) {
+    return res.status(500).json({ error: err instanceof Error ? err.message : 'Authentication is not configured.' });
+  }
+
+  try {
+    const decoded = jwt.verify(token, secret) as AuthUser;
     req.user = decoded;
     next();
   } catch (err) {
