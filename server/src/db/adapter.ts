@@ -130,8 +130,11 @@ export async function createAdapter(): Promise<DbAdapter> {
   }
 
   if (dbUrl) {
-    // Strip sslmode parameters that cause pg-connection-string to force strict rejectUnauthorized
-    const cleanDbUrl = dbUrl.replace(/[?&]sslmode=[^&]+/gi, '');
+    // Remove only sslmode. Vercel/Supabase URLs may have additional query
+    // parameters after it, and a regex can accidentally append them to the DB name.
+    const parsedDatabaseUrl = new URL(dbUrl);
+    parsedDatabaseUrl.searchParams.delete('sslmode');
+    const cleanDbUrl = parsedDatabaseUrl.toString();
 
     // Production: PostgreSQL via pg pool
     const { Pool } = await import('pg');
