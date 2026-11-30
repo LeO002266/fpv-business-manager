@@ -37,27 +37,40 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '20mb' }));
 
-// Health check
-app.get('/api/health', (_req, res) => {
+// Health check (supports both /api/health and /health)
+app.get(['/api/health', '/health'], (_req, res) => {
   res.json({ status: 'ok', time: new Date().toISOString(), version: '2.0.0' });
 });
 
-// Auth route
+// Auth route (supports both /api/auth and /auth)
 app.use('/api/auth', authRouter);
+app.use('/auth', authRouter);
 
-// Protected routes
+// Protected routes (support both /api/* and /*)
 app.use('/api/clients', authMiddleware, clientsRouter);
+app.use('/clients', authMiddleware, clientsRouter);
 app.use('/api/projects', authMiddleware, projectsRouter);
+app.use('/projects', authMiddleware, projectsRouter);
 app.use('/api/quotations', authMiddleware, quotationsRouter);
+app.use('/quotations', authMiddleware, quotationsRouter);
 app.use('/api/invoices', authMiddleware, invoicesRouter);
+app.use('/invoices', authMiddleware, invoicesRouter);
 app.use('/api/payments', authMiddleware, paymentsRouter);
+app.use('/payments', authMiddleware, paymentsRouter);
 app.use('/api/expenses', authMiddleware, expensesRouter);
+app.use('/expenses', authMiddleware, expensesRouter);
 app.use('/api/vehicles', authMiddleware, vehiclesRouter);
+app.use('/vehicles', authMiddleware, vehiclesRouter);
 app.use('/api/equipment', authMiddleware, equipmentRouter);
+app.use('/equipment', authMiddleware, equipmentRouter);
 app.use('/api/team', authMiddleware, teamRouter);
+app.use('/team', authMiddleware, teamRouter);
 app.use('/api/reminders', authMiddleware, remindersRouter);
+app.use('/reminders', authMiddleware, remindersRouter);
 app.use('/api/reports', authMiddleware, reportsRouter);
+app.use('/reports', authMiddleware, reportsRouter);
 app.use('/api/settings', authMiddleware, settingsRouter);
+app.use('/settings', authMiddleware, settingsRouter);
 
 // Serve production frontend if built
 const clientDist = path.resolve(process.cwd(), 'dist-client');

@@ -46,8 +46,23 @@ export async function apiRequest<T = any>(endpoint: string, options: RequestInit
   }
 
   if (!res.ok) {
-    const errorData = await res.json().catch(() => ({ error: 'Request failed' }));
-    const message = errorData.error || `Request failed (${res.status})`;
+    let message = `Request failed (${res.status})`;
+    try {
+      const errorData = await res.json();
+      if (errorData.details) {
+        message = `${errorData.error}: ${errorData.details}`;
+      } else if (errorData.error) {
+        message = errorData.error;
+      }
+    } catch {
+      if (res.status === 404) {
+        message = 'Server endpoint not found (404). Please refresh and try again.';
+      } else if (res.status === 500) {
+        message = 'Server error (500). Please check database connectivity.';
+      } else {
+        message = `Request failed (${res.status})`;
+      }
+    }
     if (res.status === 401 && localStorage.getItem('fpv_token')) {
       window.dispatchEvent(new Event('fpv:session-expired'));
     }

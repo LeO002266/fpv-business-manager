@@ -27,5 +27,21 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     }
     return;
   }
+
+  // Restore the real requested API path if rewritten by Vercel
+  const parsedUrl = new URL(req.url || '/', 'http://localhost');
+  const pathParam = parsedUrl.searchParams.get('path') || parsedUrl.searchParams.get('__path');
+  const matchedPath = (req.headers['x-matched-path'] as string) ||
+                      (req.headers['x-forwarded-uri'] as string) ||
+                      (req.headers['x-real-path'] as string);
+
+  if (pathParam) {
+    // If vercel.json passed ?path=auth/login, restore /api/auth/login
+    const cleanPath = pathParam.replace(/^\/+/, '');
+    req.url = '/api/' + cleanPath;
+  } else if (matchedPath && (matchedPath.startsWith('/api') || matchedPath.startsWith('/auth'))) {
+    req.url = matchedPath;
+  }
+
   await app(req, res);
 }
