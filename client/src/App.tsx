@@ -7,6 +7,7 @@ import { LoginPage } from './components/LoginPage.js';
 import { MobileBottomNav } from './components/MobileBottomNav.js';
 import { ToastViewport } from './components/ui/ToastViewport.js';
 import { api } from './services/api.js';
+import { CreateContext } from './types.js';
 import {
   Users,
   Film,
@@ -102,7 +103,7 @@ export function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
-  const [createRequest, setCreateRequest] = useState<{ tab: string; id: number } | null>(null);
+  const [createRequest, setCreateRequest] = useState<{ tab: string; id: number; context?: CreateContext } | null>(null);
   const createRequestSequence = useRef(0);
   const [authUser, setAuthUser] = useState<{ name: string; email: string; role: string } | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
@@ -212,14 +213,15 @@ export function App() {
     setCreateRequest(null);
   };
 
-  const requestCreate = (tab: string) => {
+  const requestCreate = (tab: string, context?: CreateContext) => {
     setCurrentTab(tab);
     createRequestSequence.current += 1;
-    setCreateRequest({ tab, id: createRequestSequence.current });
+    setCreateRequest({ tab, id: createRequestSequence.current, context });
     setQuickAddOpen(false);
   };
 
   const activeCreateRequest = createRequest?.tab === currentTab ? createRequest.id : 0;
+  const activeCreateContext = createRequest?.tab === currentTab ? createRequest.context : undefined;
 
   return (
     <div className="app-shell min-h-screen bg-slate-50 text-slate-900 flex font-sans antialiased">
@@ -257,12 +259,12 @@ export function App() {
           <Suspense fallback={<PageFallback />}>
             {currentTab === 'dashboard' && <DashboardPage onNavigate={navigateTo} onCreate={requestCreate} />}
             {currentTab === 'clients' && <ClientsPage createRequest={activeCreateRequest} />}
-            {currentTab === 'projects' && <ProjectsPage createRequest={activeCreateRequest} />}
+            {currentTab === 'projects' && <ProjectsPage createRequest={activeCreateRequest} onCreate={requestCreate} />}
             {currentTab === 'quotations' && <QuotationsPage createRequest={activeCreateRequest} />}
-            {currentTab === 'invoices' && <InvoicesPage createRequest={activeCreateRequest} />}
-            {currentTab === 'payments' && <PaymentsPage createRequest={activeCreateRequest} />}
-            {currentTab === 'travel' && <TravelExpensesPage createRequest={activeCreateRequest} />}
-            {currentTab === 'expenses' && <BusinessExpensesPage createRequest={activeCreateRequest} />}
+            {currentTab === 'invoices' && <InvoicesPage createRequest={activeCreateRequest} createContext={activeCreateContext} />}
+            {currentTab === 'payments' && <PaymentsPage createRequest={activeCreateRequest} createContext={activeCreateContext} />}
+            {currentTab === 'travel' && <TravelExpensesPage createRequest={activeCreateRequest} createContext={activeCreateContext} />}
+            {currentTab === 'expenses' && <BusinessExpensesPage createRequest={activeCreateRequest} createContext={activeCreateContext} />}
             {currentTab === 'accounts' && <AccountsPage />}
             {currentTab === 'equipment' && <EquipmentPage />}
             {currentTab === 'team' && <TeamPage />}

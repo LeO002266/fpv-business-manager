@@ -15,7 +15,7 @@ import {
   CheckCircle2,
   AlertCircle
 } from 'lucide-react';
-import { Project, Client, TeamMember, Equipment } from '../types.js';
+import { Project, Client, TeamMember, Equipment, CreateContext } from '../types.js';
 import { api, formatCurrency, formatDate, getBaseCurrency, getLocalDateInputValue } from '../services/api.js';
 import { notify } from '../services/notifications.js';
 import { Modal } from '../components/Modal.js';
@@ -34,7 +34,10 @@ import {
   EmptyState
 } from '../components/ui/index.js';
 
-export const ProjectsPage: React.FC<{ createRequest?: number }> = ({ createRequest = 0 }) => {
+export const ProjectsPage: React.FC<{
+  createRequest?: number;
+  onCreate: (tab: string, context?: CreateContext) => void;
+}> = ({ createRequest = 0, onCreate }) => {
   const lastHandledCreateRequest = useRef(0);
   const [projects, setProjects] = useState<Project[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
@@ -209,8 +212,8 @@ export const ProjectsPage: React.FC<{ createRequest?: number }> = ({ createReque
             agreedAmount: proj.agreed_amount,
             invoicedAmount: 0,
             receivedAmount: 0,
-            netProfit: proj.agreed_amount,
-            profitMarginPercent: 100
+            pendingAmount: 0,
+            currency: proj.currency
           };
 
           return (
@@ -276,13 +279,13 @@ export const ProjectsPage: React.FC<{ createRequest?: number }> = ({ createReque
               {/* Action Bar */}
               <div className="mt-5 pt-3 border-t border-slate-200 flex items-center justify-between">
                 <span className="text-[11px] text-slate-400">
-                  Est. Profit: <span className="text-emerald-400 font-bold font-mono">{formatCurrency(fin.netProfit, fin.currency || proj.currency)}</span>
+                  Still due: <span className="text-amber-600 font-bold font-mono">{formatCurrency(fin.pendingAmount, fin.currency || proj.currency)}</span>
                 </span>
                 <button
                   onClick={() => openProjectDetail(proj.id)}
                   className="flex items-center gap-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 rounded-xl transition-all"
                 >
-                  <span>Project Dashboard</span>
+                  <span>Open shoot</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -297,7 +300,7 @@ export const ProjectsPage: React.FC<{ createRequest?: number }> = ({ createReque
         <Modal
           isOpen={!!selectedProject}
           onClose={() => setSelectedProject(null)}
-          title={`Shoot Dashboard: ${selectedProject.project.name}`}
+          title={`Shoot: ${selectedProject.project.name}`}
           maxWidth="3xl"
         >
           <div className="space-y-6 text-xs">
@@ -319,10 +322,10 @@ export const ProjectsPage: React.FC<{ createRequest?: number }> = ({ createReque
                 color="emerald"
               />
               <StatCard
-                label="Net Project Profit"
-                value={formatCurrency(selectedProject.financials.netProfit, selectedProject.financials.currency || selectedProject.project.currency)}
-                subtitle={`${selectedProject.financials.profitMarginPercent}% Margin`}
-                color="emerald"
+                label="Still due"
+                value={formatCurrency(selectedProject.financials.pendingAmount, selectedProject.financials.currency || selectedProject.project.currency)}
+                subtitle="Unpaid invoice balance"
+                color="amber"
               />
             </div>
 
@@ -342,19 +345,88 @@ export const ProjectsPage: React.FC<{ createRequest?: number }> = ({ createReque
               )}
             </div>
 
+            <section className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-4">
+              <h4 className="text-sm font-bold text-slate-900">Manage this shoot</h4>
+              <p className="mt-1 text-xs text-slate-600">Add costs or create an invoice. They will be linked to this shoot.</p>
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <Button variant="secondary" icon={MapPin} onClick={() => onCreate('travel', {
+                  clientId: selectedProject.project.client_id,
+                  projectId: selectedProject.project.id,
+                })}>
+                  Log travel
+                </Button>
+                <Button variant="secondary" icon={Receipt} onClick={() => onCreate('expenses', {
+                  clientId: selectedProject.project.client_id,
+                  projectId: selectedProject.project.id,
+                })}>
+                  Add expense
+                </Button>
+                <Button variant="primary" icon={Plus} onClick={() => onCreate('invoices', {
+                  clientId: selectedProject.project.client_id,
+                  projectId: selectedProject.project.id,
+                })}>
+                  Create invoice
+                </Button>
+              </div>
+            </section>
+
+            <section>
+              <div className="mb-2 flex items-center justify-between">
+                <h4 className="font-bold text-slate-900">Invoices & payments</h4>
+                {selectedProject.invoices.length > 0 && <span className="text-xs text-slate-500">{selectedProject.invoices.length} invoices</span>}
+              </div>
+              {selectedProject.invoices.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-300 p-4 text-center">
+                  <p className="text-sm font-medium text-slate-700">No invoice for this shoot yet.</p>
+                  <button
+                    type="button"
+                    onClick={() => onCreate('invoices', { clientId: selectedProject.project.client_id, projectId: selectedProject.project.id })}
+                    className="mt-2 font-semibold text-indigo-700 underline"
+                  >
+                    Create invoice
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {selectedProject.invoices.map((invoice: any) => (
+                    <div key={invoice.id} className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <div className="font-semibold text-slate-900">{invoice.invoice_number}</div>
+                        <div className="mt-0.5 text-xs text-slate-500">
+                          {formatCurrency(invoice.total_amount, invoice.currency)} total · {formatCurrency(invoice.amount_paid, invoice.currency)} paid · {formatCurrency(invoice.balance_due, invoice.currency)} due
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 sm:justify-end">
+                        <Badge variant={invoice.status === 'Paid' ? 'success' : 'warning'}>{invoice.status}</Badge>
+                        {Number(invoice.balance_due) > 0 && (
+                          <Button size="sm" variant="secondary" onClick={() => onCreate('payments', {
+                            clientId: invoice.client_id || selectedProject.project.client_id,
+                            projectId: selectedProject.project.id,
+                            invoiceId: invoice.id,
+                          })}>
+                            Record payment
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
             {/* Assigned Crew */}
             <div>
               <div className="flex items-center justify-between mb-2">
                 <h4 className="font-bold text-slate-900 tracking-wide uppercase text-[11px] flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Assigned Crew Members ({selectedProject.members.length})</span>
+                  <span>Crew ({selectedProject.members.length})</span>
                 </h4>
                 <button
                   onClick={() => setShowAssignMemberModal(true)}
                   className="text-emerald-400 hover:text-emerald-300 font-medium text-xs flex items-center gap-1"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Assign Pilot/Crew</span>
+                  <span>Assign crew</span>
                 </button>
               </div>
 
@@ -382,7 +454,7 @@ export const ProjectsPage: React.FC<{ createRequest?: number }> = ({ createReque
             <div>
               <h4 className="font-bold text-slate-900 tracking-wide uppercase text-[11px] mb-2 flex items-center gap-1.5">
                 <Receipt className="w-3.5 h-3.5 text-rose-400" />
-                <span>Shoot Travel & Direct Expenses ({selectedProject.expenses.length})</span>
+                <span>Travel & other costs ({selectedProject.expenses.length})</span>
               </h4>
 
               {selectedProject.expenses.length === 0 ? (

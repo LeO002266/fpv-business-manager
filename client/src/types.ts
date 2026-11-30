@@ -99,6 +99,12 @@ export interface Project {
   financials?: ProjectFinancials;
 }
 
+export interface CreateContext {
+  clientId?: string;
+  projectId?: string;
+  invoiceId?: string;
+}
+
 export interface Expense {
   id: string;
   organization_id: string;

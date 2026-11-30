@@ -15,7 +15,7 @@ import {
   Pencil,
   Trash2
 } from 'lucide-react';
-import { Expense, Vehicle, Client, Project, TeamMember } from '../types.js';
+import { Expense, Vehicle, Client, Project, TeamMember, CreateContext } from '../types.js';
 import { api, formatCurrency, formatDate, getBaseCurrency, getLocalDateInputValue } from '../services/api.js';
 import { Modal } from '../components/Modal.js';
 import { StatCard } from '../components/StatCard.js';
@@ -37,7 +37,7 @@ import {
   EmptyState
 } from '../components/ui/index.js';
 
-export const TravelExpensesPage: React.FC<{ createRequest?: number }> = ({ createRequest = 0 }) => {
+export const TravelExpensesPage: React.FC<{ createRequest?: number; createContext?: CreateContext }> = ({ createRequest = 0, createContext }) => {
   const lastHandledCreateRequest = useRef(0);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -166,16 +166,17 @@ export const TravelExpensesPage: React.FC<{ createRequest?: number }> = ({ creat
     }
   };
 
-  const openNewTravel = () => {
+  const openNewTravel = (context?: CreateContext) => {
     setEditingExpenseId(null);
+    const linkedProject = projects.find((project) => project.id === context?.projectId);
     setFormData({
       expense_date: getLocalDateInputValue(),
-      client_id: '',
-      project_id: '',
+      client_id: context?.clientId || linkedProject?.client_id || '',
+      project_id: context?.projectId || '',
       vehicle_id: '',
       spent_by_id: '',
       from_location: organizationSettings?.base_city || '',
-      to_location: '',
+      to_location: linkedProject?.location || linkedProject?.city || '',
       travel_mode: 'Car',
       trip_type: 'Round-Trip',
       category: 'Petrol',
@@ -196,9 +197,9 @@ export const TravelExpensesPage: React.FC<{ createRequest?: number }> = ({ creat
   useEffect(() => {
     if (createRequest > 0 && !loading && createRequest !== lastHandledCreateRequest.current) {
       lastHandledCreateRequest.current = createRequest;
-      openNewTravel();
+      openNewTravel(createContext);
     }
-  }, [createRequest, loading]);
+  }, [createRequest, createContext, loading]);
 
   const openEditTravel = (expense: Expense) => {
     setEditingExpenseId(expense.id);

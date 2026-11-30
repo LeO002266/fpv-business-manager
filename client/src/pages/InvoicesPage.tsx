@@ -13,7 +13,7 @@ import {
   Clock,
   Sparkles
 } from 'lucide-react';
-import { Invoice, Client, Project } from '../types.js';
+import { Invoice, Client, Project, CreateContext } from '../types.js';
 import { api, formatCurrency, formatDate, getBaseCurrency, getCurrencies, getExchangeRate, getLocalDateInputValue } from '../services/api.js';
 import { notify } from '../services/notifications.js';
 import { Modal } from '../components/Modal.js';
@@ -36,7 +36,7 @@ import {
   EmptyState
 } from '../components/ui/index.js';
 
-export const InvoicesPage: React.FC<{ createRequest?: number }> = ({ createRequest = 0 }) => {
+export const InvoicesPage: React.FC<{ createRequest?: number; createContext?: CreateContext }> = ({ createRequest = 0, createContext }) => {
   const lastHandledCreateRequest = useRef(0);
   const currencies = getCurrencies().length ? getCurrencies() : [{ code: getBaseCurrency(), name: 'Base currency' }];
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -118,24 +118,33 @@ export const InvoicesPage: React.FC<{ createRequest?: number }> = ({ createReque
     }
   };
 
-  const openNewInvoice = () => {
+  const openNewInvoice = (context?: CreateContext) => {
+    const clientId = context?.clientId || '';
+    const projectId = context?.projectId || '';
+    const clientCurrency = clients.find((client) => client.id === clientId)?.preferred_currency || getBaseCurrency();
     setFormData({
-      client_id: '', project_id: '', invoice_number: '', issue_date: getLocalDateInputValue(),
+      client_id: clientId, project_id: projectId, invoice_number: '', issue_date: getLocalDateInputValue(),
       due_date: getLocalDateInputValue(15), service_description: '', service_amount: 0,
-      currency: getBaseCurrency(), exchange_rate: 1.0, tax_percent: 0, discount_amount: 0,
+      currency: clientCurrency, exchange_rate: getExchangeRate(clientCurrency), tax_percent: 0, discount_amount: 0,
       notes: '', payment_terms: ''
     });
     setUnbilledExpenses([]);
     setSelectedExpenseIds([]);
     setShowAddModal(true);
+    if (clientId) {
+      void api.getUnbilledExpenses(clientId, projectId || undefined).then((expenses) => {
+        setUnbilledExpenses(expenses);
+        setSelectedExpenseIds(expenses.map((expense: any) => expense.id));
+      }).catch((err) => console.error('Could not load unbilled travel for this shoot', err));
+    }
   };
 
   useEffect(() => {
     if (createRequest > 0 && !loading && createRequest !== lastHandledCreateRequest.current) {
       lastHandledCreateRequest.current = createRequest;
-      openNewInvoice();
+      openNewInvoice(createContext);
     }
-  }, [createRequest, loading]);
+  }, [createRequest, createContext, loading]);
 
   const handleDownloadPDF = async (invId: string) => {
     try {

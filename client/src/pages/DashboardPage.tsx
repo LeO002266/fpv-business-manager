@@ -21,8 +21,9 @@ import { RevenueAreaChart } from '../components/charts/RevenueAreaChart.js';
 import { DonutChart, DonutLegend, DonutSlice } from '../components/charts/DonutChart.js';
 import { DONUT_PALETTE } from '../components/charts/chartTheme.js';
 import { GettingStartedGuide } from '../components/GettingStartedGuide.js';
+import { CreateContext } from '../types.js';
 
-export const DashboardPage: React.FC<{ onNavigate: (page: string) => void; onCreate: (page: string) => void }> = ({ onNavigate, onCreate }) => {
+export const DashboardPage: React.FC<{ onNavigate: (page: string) => void; onCreate: (page: string, context?: CreateContext) => void }> = ({ onNavigate, onCreate }) => {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [timeFilter, setTimeFilter] = useState('all');

@@ -13,7 +13,7 @@ import {
   Pencil,
   Trash2
 } from 'lucide-react';
-import { Expense, Project } from '../types.js';
+import { Expense, Project, CreateContext } from '../types.js';
 import { api, formatCurrency, formatDate, getBaseCurrency, getLocalDateInputValue } from '../services/api.js';
 import { notify } from '../services/notifications.js';
 import { Modal } from '../components/Modal.js';
@@ -36,7 +36,7 @@ import {
   EmptyState
 } from '../components/ui/index.js';
 
-export const BusinessExpensesPage: React.FC<{ createRequest?: number }> = ({ createRequest = 0 }) => {
+export const BusinessExpensesPage: React.FC<{ createRequest?: number; createContext?: CreateContext }> = ({ createRequest = 0, createContext }) => {
   const lastHandledCreateRequest = useRef(0);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -98,7 +98,7 @@ export const BusinessExpensesPage: React.FC<{ createRequest?: number }> = ({ cre
     }
   };
 
-  const openNewExpense = () => {
+  const openNewExpense = (context?: CreateContext) => {
     setEditingExpenseId(null);
     setFormData({
       category: 'Miscellaneous',
@@ -108,7 +108,7 @@ export const BusinessExpensesPage: React.FC<{ createRequest?: number }> = ({ cre
       currency: getBaseCurrency(),
       exchange_rate: 1.0,
       expense_date: getLocalDateInputValue(),
-      project_id: '',
+      project_id: context?.projectId || '',
       vendor_name: '',
       payment_method: 'Bank Transfer',
       billing_treatment: 'Business_Expense',
@@ -120,9 +120,9 @@ export const BusinessExpensesPage: React.FC<{ createRequest?: number }> = ({ cre
   useEffect(() => {
     if (createRequest > 0 && !loading && createRequest !== lastHandledCreateRequest.current) {
       lastHandledCreateRequest.current = createRequest;
-      openNewExpense();
+      openNewExpense(createContext);
     }
-  }, [createRequest, loading]);
+  }, [createRequest, createContext, loading]);
 
   const openEditExpense = (expense: Expense) => {
     setEditingExpenseId(expense.id);

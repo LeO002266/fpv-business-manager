@@ -10,7 +10,7 @@ import {
   Receipt,
   ArrowUpRight
 } from 'lucide-react';
-import { Payment, Client, Invoice } from '../types.js';
+import { Payment, Client, Invoice, CreateContext } from '../types.js';
 import { api, formatCurrency, formatDate, getBaseCurrency, getExchangeRate, getLocalDateInputValue } from '../services/api.js';
 import { notify } from '../services/notifications.js';
 import { Modal } from '../components/Modal.js';
@@ -31,7 +31,7 @@ import {
   EmptyState
 } from '../components/ui/index.js';
 
-export const PaymentsPage: React.FC<{ createRequest?: number }> = ({ createRequest = 0 }) => {
+export const PaymentsPage: React.FC<{ createRequest?: number; createContext?: CreateContext }> = ({ createRequest = 0, createContext }) => {
   const lastHandledCreateRequest = useRef(0);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
@@ -99,10 +99,16 @@ export const PaymentsPage: React.FC<{ createRequest?: number }> = ({ createReque
     }
   };
 
-  const openNewPayment = () => {
+  const openNewPayment = (context?: CreateContext) => {
+    const linkedInvoice = invoices.find((invoice) => invoice.id === context?.invoiceId);
+    const client = clients.find((item) => item.id === (context?.clientId || linkedInvoice?.client_id));
+    const currency = linkedInvoice?.currency || client?.preferred_currency || getBaseCurrency();
     setFormData({
-      client_id: '', invoice_id: '', amount: 0, payment_date: getLocalDateInputValue(),
-      payment_method: 'UPI', reference_number: '', currency: getBaseCurrency(), exchange_rate: 1.0, notes: ''
+      client_id: context?.clientId || linkedInvoice?.client_id || '',
+      invoice_id: context?.invoiceId || '',
+      amount: Number(linkedInvoice?.balance_due) || 0,
+      payment_date: getLocalDateInputValue(), payment_method: 'UPI', reference_number: '', currency,
+      exchange_rate: Number(linkedInvoice?.exchange_rate) || getExchangeRate(currency), notes: ''
     });
     setShowAddModal(true);
   };
@@ -110,9 +116,9 @@ export const PaymentsPage: React.FC<{ createRequest?: number }> = ({ createReque
   useEffect(() => {
     if (createRequest > 0 && !loading && createRequest !== lastHandledCreateRequest.current) {
       lastHandledCreateRequest.current = createRequest;
-      openNewPayment();
+      openNewPayment(createContext);
     }
-  }, [createRequest, loading]);
+  }, [createRequest, createContext, loading]);
 
   const totalCollected = payments.reduce((t, p) => t + Number(p.base_amount), 0);
   const upiCollected = payments.filter(p => p.payment_method === 'UPI').reduce((t, p) => t + Number(p.base_amount), 0);
